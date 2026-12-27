@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const vectors={
+const vectors={download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
  print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1',
  doc:'M6 3h8l5 5v13H5V3h1M14 3v6h5M9 13h6m-6 4h6',
  plan:'M3 4h18v16H3zM3 11h7V4m4 16v-6h7m-11-3v3m4-5h7M7 17h3',
@@ -26,7 +26,7 @@ function articles(k,n){
  });
  return '<div class="articleLinks">'+external(statutes[k][0]+'全文',lawURL(k))+nos.map(i=>external('第 '+i+' 條',articleURL(k,i))).join('')+'</div>';
 }
-const links=c=>'<div class="linklist">'+c.sources.map(x=>external(x.title,x.url)).join('')+'</div>';
+const links=c=>'<div class="sourceList">'+c.sources.map(x=>'<div>'+external(x.title,x.url)+'<small>'+esc(x.kind+' · '+x.date)+(x.warn?' · '+esc(x.warn):'')+'</small></div>').join('')+'</div>';
 const noteList=c=>'<ul>'+c.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>';
 const byId=id=>topics.find(t=>t[0]===id);
 const topicButton=(id,label)=>'<button class="textbtn" data-topic="'+id+'">'+(label||byId(id)[2])+icon(['area','escape','light'].includes(id)?'play':'book')+'</button>';
@@ -34,17 +34,90 @@ const storage='tw-permit-checklist-v1';
 let cache={};
 function noSave(){ $('saveText').textContent='無法寫入瀏覽器，離開前請列印留存' }
 try {cache=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{noSave()}
-let city=cities.find(c=>c.name===cache.last)||cities[0],kind='doc',category='全部',query='';
+const params=new URLSearchParams(location.search||'');
+let city=cities.find(c=>c.name===params.get('city'))||cities.find(c=>c.name===cache.last)||cities.find(c=>c.name==='屏東縣'),kind='doc',category='全部',query='';
 function data(){return cache[city.name]||=( {state:{},flags:[]} )}
 function save(){cache.last=city.name;try{ localStorage.setItem(storage,JSON.stringify(cache)) }catch{noSave()}}
 const status=id=>data().state[id]||0;
 const flags=()=>extras.filter(([id])=>data().flags.includes(id));
+const currentTrack=()=>city.name==='屏東縣'?(data().track||'縣府一般'):'';
+const routes=['縣府一般','縣府協審','公會掛號','農業科技園區','墾丁國家公園'];
+function cityRows(mode){
+ const entries=mode==='doc'?city.forms:city.drawings,track=currentTrack();
+ return entries.filter(x=>!x.track||x.track===track||track==='縣府協審'&&x.track==='縣府一般')
+ .map(x=>['reg-'+mode+'-'+x.key,x.name,x.detail||'依該機關原表確認申請條件及附件。',null,'地方',x]);
+}
 function groups(mode){
  const doc=mode==='doc', val=doc?paperwork:plans, split=doc?3:7;
- const local=(doc?city.forms:city.drawings).map((name,i)=>['local-'+mode+'-'+i,name,'請對照「'+city.office+'」適用的申請途徑與書表。若與通用項目相同，確認地方格式、簽章及繳交階段即可。',null,'地方']);
  const extra=flags().map(x=>['case-'+mode+'-'+x[0],...x[doc?2:3],'依案']);
- return [[doc?'基本申請文件':'基本工程圖說',val.slice(0,split)],[city.name+(doc?'送件書表':'圖說要求'),local],[doc?'書表與專業文件':'專業圖說與法規檢討',val.slice(split)],['案件條件加列',extra]].filter(x=>x[1].length>0);
+ let local=cityRows(mode),track=currentTrack(),label=doc?'書件':'圖說';
+ let section=[[city.name+(track?' · '+track:'')+'送件'+label,local]];
+ if(track==='縣府一般'||track==='縣府協審'){
+  const bins=new Map();
+  for(const r of local){
+   const x=r[5],s=x.scope;
+   const bucket=x.track==='縣府協審'?'協審加列'+label:doc?
+    s.startsWith('卷宗封面')?'屏東縣府 · 卷宗封面內頁':s.startsWith('圖袋外')?'圖袋外 · 第 1 至 27 項':
+    /^(排水|授權建管科)/.test(s)?'排水搭排及都市設計':/^(加註|施工計畫|核發|掛號後)/.test(s)?'核發、開工與後續列管':
+    /^(掛號｜|縣府｜)/.test(s)?'文件時效與通知補正':
+    /^(併拆除｜時限|增建或|農舍｜|原保地)/.test(s)?'其他案件與專案條件':'地方自主檢視及個案附件':
+    s.startsWith('不彌封')?'不彌封圖袋 · 附表一':s.startsWith('彌封')?'彌封圖袋 · 附表二':/^(建築線前置|一般圖說)/.test(s)?'屏東縣府 · 建築線與一般圖說':'專項圖說及地方規定';
+   if(!bins.has(bucket))bins.set(bucket,[]);
+   bins.get(bucket).push(r);
+  }
+  section=Array.from(bins).sort(([a],[b])=>Number(b.startsWith('協審加列'))-Number(a.startsWith('協審加列')));
+ }
+ return [...section,[doc?'全國通用 · 基本申請文件':'全國通用 · 基本工程圖說',val.slice(0,split)],['案件條件加列',extra],[doc?'通用書表與專業文件':'專業圖說與法規檢討',val.slice(split)]].filter(x=>x[1].length>0);
 }
+function formCode(row){
+ const [id,name]=row,code=name.match(/\b([AD]\d{2}-\d+)\b/i)?.[1]?.toUpperCase();
+ if(code)return officialForms[code]?code:null;
+ if(id==='case-doc-other')return 'A12-4';
+ if(id==='case-doc-demo')return 'D11-1';
+ if(/範圍圖$|索引|自檢|查核|切結|變更設計|免附證明|\bP[12]\b/.test(name))return null;
+ const ways=[[/^(建造執照申請書|建造[（(]雜項[)）]執照申請書|建照申請書)$/,'A11-1'],[/^起造人名冊/,'A11-2'],[/^設計人名冊/,'A11-3'],[/^建築物概要表/,'A11-4'],[/^(建築師委託書|起造人委託建築師委託書|請領建築執照委託書)$/,'A11-5'],[/^(建築物)?增建概要表/,'A11-6'],[/^地號表/,'A12-2'],[/^土地使用權同意書/,'A12-4'],[/^(使用)?共同壁(使用)?協[定議]書/,'A12-5'],[/^(建造執照及雜項執照)?規定項目審查表$/,'A13-2'],[/^使用道路申請書/,'A13-3'],[/^拆除執照申請書/,'D11-1']];
+ return ways.find(([pattern])=>pattern.test(name))?.[1];
+}
+function resource(row){
+ const [id,name,hint,topic,tag,x]=row,src=x&&city.sources[x.src],code=formCode(row);
+ const drawing=id.startsWith('reg-plan-')||id.startsWith('case-plan-')||plans.some(p=>p[0]===id);
+ if(x?.url)return [x.warn?'檔案待核':x.linkTitle,x.url,x.warn?'warn':x.file||/DOC|ODT|PDF|XLS|下載|檔案/i.test(x.linkTitle)?'file':'page'];
+ if(!drawing&&code)return ['中央 DOC',officialForms[code],'file'];
+ if(!drawing&&/^(土地登記|地籍圖謄本|土地第一類|第一類土地登記|建物登記謄本)/.test(name))return ['申領謄本',transcript,'page'];
+ if(src){
+  if(src.warn)return ['來源待核',src.url,'warn'];
+  if(src.kind==='法規')return ['法規依據',src.url,'page'];
+  if(src.kind==='系統')return ['申辦系統',src.url,'page'];
+  if(src.kind==='公會')return [src.file?'公會原表':'公會專區',src.url,'page'];
+  return [src.file?(drawing?'圖說依據':'原表核對'):(drawing?'製圖依據':'機關說明'),src.url,'page'];
+ }
+ if(['upload','signature','engsig'].includes(id))return ['書表系統',formSystem,'page'];
+ if(id.includes('condo'))return ['條例 §56',articleURL('condo','56'),'page'];
+ if(id.includes('geoarea')||id==='soilsearch')return ['地質法 §8',articleURL('geo','8'),'page'];
+ if(id.includes('mountain'))return ['水保法 §12',articleURL('sw','12'),'page'];
+ if(id.includes('demo'))return ['建築法 §79',articleURL('law','79'),'page'];
+ if(['location','site','floor','face','section','detail','drain','instructions','stru','calc','services','equip'].includes(id))return ['建築法 §32',articleURL('law','32'),'page'];
+ if(['rights','applicant','agency','former','precheck','counts','waste'].includes(id))return ['書件索引',formsURL,'page'];
+ if(['photo','limit','bline','zoning'].includes(id))return ['地方規定',city.sources[0].url,'page'];
+ const [, , , ,key,num]=byId(topic),n=num.split(/[、～]/)[0];
+ return [drawing?'製圖依據':'檢核依據',n&&/^\d+(-\d+)?$/.test(n)?articleURL(key,n):lawURL(key),'page'];
+}
+function rowLink(row){
+ let [label,url,type]=resource(row);
+ return '<a class="rLink '+type+'" href="'+esc(url)+'" rel="noopener noreferrer" target="_blank" aria-label="'+esc(row[1]+'，'+label)+'" title="'+esc(label)+'">'+esc(label)+icon(type==='file'?'download':'link')+'</a>';
+}
+function listTools(){
+ const t=currentTrack(),tips={'縣府一般':'依序檢查卷宗封面、圖袋外文件與圖袋內圖說。','縣府協審':'先核對協審資格與加列書件，再備齊縣府一般案資料。','公會掛號':'此為建築師登記作業。完成後仍須核對縣府或園區的送件清單。','農業科技園區':'基地在園區管轄範圍時，使用園區管理中心的收件資料。','墾丁國家公園':'管理處附件查核時維護中。公會轉載表僅供比對，請向管理處確認版本。'};
+ $('routes').hidden=!t;
+ $('routes').innerHTML=t?'<div class="routeline"><b>送件途徑</b>'+routes.map((track,i)=>'<button data-route="'+track+'" aria-pressed="'+(t===track)+'">'+(i===0?'縣府一般建照':track)+'</button>').join('')+'</div><div class="routehint">'+tips[t]+' 地方檢核共 '+(cityRows('doc').length+cityRows('plan').length)+' 項，另列全國通用及案件條件。各項依適用情形確認。</div>':'';
+ const keys=t==='縣府一般'?[0,3,4,5]:t==='縣府協審'?[16,13,0,3,4,5]:[];
+ const shortNames={0:'應備一覽表',3:'P1 書件表',4:'P2 圖說表',5:'圖袋附表',16:'協審檢查表',13:'協審要點'};
+ $('local').innerHTML='<h2>'+icon('building')+city.name+'送件須知</h2><p class="office">'+esc(city.office)+'</p><p>'+esc(t&&t!=='縣府一般'?tips[t]:city.notes[0])+'</p>'+(keys.length?'<div class="localref">'+keys.map(i=>external(shortNames[i],city.sources[i].url)).join('')+'</div>':'')+'<button class="outline" data-local>核對表單、期限與待確認項目</button>';
+}
+function gaps(c){return '<div class="limits"><strong>送件前仍須確認</strong><ul>'+c.gaps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'}
+
+
+if(city.name==='屏東縣'&&routes.includes(params.get('route')))data().track=params.get('route');
 const flat=mode=>groups(mode).flatMap(x=>x[1]);
 function counts(rows){
  const done=rows.filter(x=>status(x[0])===1).length,skipped=rows.filter(x=>status(x[0])===2).length;
@@ -57,36 +130,51 @@ function progress(){
  for(let m of ['doc','plan']){$(m).querySelector('span').textContent=flat(m).length;$(m).setAttribute('aria-pressed',m===kind)}
  $('reset').disabled=!Object.values(data().state).some(Boolean);
 }
+function scopeText(x){
+  if(!x)return '';
+  const b=[x.scope];
+  for(const k of ['p1','p2'])if(x[k]&&!x.scope.startsWith(k.toUpperCase()+' '))b.push(k.toUpperCase()+' '+x[k]);
+  return b.join(' · ');
+ }
 function item(entry){
- let [id,name,hint,topic,tag]=entry;
- let marked=status(id),skip=marked===2,local=tag==='地方',req=tag==='法定'||tag.startsWith('≥');
- const alt=skip?'不適用':tag;
- let help=local?'<button class="textbtn" data-local>地方須知與來源</button>':topicButton(topic,'查看法規');
- if(kind==='doc'&&!local&&!id.startsWith('case-'))help+=external('中央書表',formsURL);
- if(id.includes('condo'))help+=ref('condo','56');
- if(id.includes('mountain'))help+=ref('sw','12');
- if(id.includes('demo'))help+=ref('law','78、79');
- if(id.includes('geoarea'))help+=ref('geo','8～11');
+ const [id,name,hint,topic,tag,x]=entry,src=x&&city.sources[x.src];
+ const marked=status(id),skip=marked===2,req=tag==='法定'||tag.startsWith('≥');
+ let help=x?external(src.title,src.url)+'<small>'+esc(src.kind+' · '+src.date)+'</small><button class="textbtn" data-local>地方須知</button>':topicButton(topic,'查看法規');
+ if(x?.p1&&x.src!==3)help+=external('P1 書件表',city.sources[3].url);
+ if(x?.p2&&x.src!==4)help+=external('P2 圖說表',city.sources[4].url);
+ if(x?.warn||src?.warn)help+='<span class="caution">'+esc(x.warn||src.warn)+'</span>';
+ if(kind==='doc'&&formCode(entry)&&resource(entry)[1]!==officialForms[formCode(entry)])help+=external('中央 '+formCode(entry)+' DOC',officialForms[formCode(entry)]);
+ if(kind==='doc'&&(!x||formCode(entry)))help+=external('中央書表目錄',formsURL);
  if(!req)help+='<button data-skip="'+id+'">'+(skip?'恢復檢核':'標為不適用')+'</button>';
- return '<div class="row '+(marked===1?'done':skip?'ignored':'')+'"><div class="rowbar"><input type="checkbox" class="box" aria-label="'+esc(name)+'" data-check="'+id+'" '+(marked===1?'checked':skip?'disabled':'')+'><button data-detail="'+id+'" aria-expanded="false" aria-controls="more-'+id+'"><span class="label">'+esc(name)+'</span><span class="tag '+(skip?'':req?'required':local?'local':tag==='依案'?'maybe':'')+'">'+alt+'</span>'+icon('down')+'</button></div><div class="detail" id="more-'+id+'" hidden><p>'+esc(hint)+'</p><div class="detailLinks">'+help+'</div></div></div>';
+ return '<div class="row '+(marked===1?'done':skip?'ignored':'')+'"><div class="rowbar"><input type="checkbox" class="box" aria-label="'+esc(name)+'" data-check="'+id+'" '+(marked===1?'checked':skip?'disabled':'')+'><button data-detail="'+id+'" aria-expanded="false" aria-controls="more-'+id+'"><span class="label">'+esc(name)+(x?'<small>'+esc(scopeText(x))+(skip?' · 已標不適用':'')+'</small>':'')+'</span>'+(x?'':'<span class="tag '+(skip?'':req?'required':tag==='依案'?'maybe':'')+'">'+(skip?'不適用':tag)+'</span>')+icon('down')+'</button>'+rowLink(entry)+'</div><div class="detail" id="more-'+id+'" hidden><p>'+esc(hint)+'</p><div class="detailLinks">'+help+'</div></div></div>';
 }
 function renderRows(){
- const only=$('openOnly').checked;
- const body=groups(kind).map(([name,list])=>{
-   const show=only?list.filter(x=>!status(x[0])):list;
+ const only=$('openOnly').checked,search=$('itemSearch').value.trim().normalize('NFKC').toLowerCase(),local=$('localOnly').checked;
+ const choices=[];
+ const body=groups(kind).map(([name,list],idx)=>{
+   const show=list.filter(x=>(!only||!status(x[0]))&&(!local||!!x[5])&&(!search||[x[1],x[2],scopeText(x[5]),x[5]?.track,formCode(x)].join(' ').normalize('NFKC').toLowerCase().includes(search)));
    const c=counts(list);
-   return show.length?'<section><div class="grouphead"><h3>'+name+'</h3><small>'+c.done+' / '+c.total+'</small></div><div class="group">'+show.map(item).join('')+'</div></section>':'';
+   if(show.length)choices.push('<option value="group-'+idx+'">'+esc(name)+'（'+show.length+'）</option>');
+   return show.length?'<section id="group-'+idx+'"><div class="grouphead"><h3>'+esc(name)+'</h3><small>'+c.done+' / '+c.total+'</small></div><div class="group">'+show.map(item).join('')+'</div></section>':'';
  }).join('');
- $('rows').innerHTML=body||'<div class="empty">此分頁已無待辦項目。<button class="outline" id="showAll">顯示全部項目</button></div>';
+ $('jump').innerHTML='<option value="">跳至分組</option>'+choices.join('');
+ $('jump').disabled=!choices.length;
+ $('rows').innerHTML=body||'<div class="empty">這個分頁沒有符合條件的項目。<button class="outline" id="showAll">清除篩選</button></div>';
  progress();
 }
 function renderList(){
  $('city').value=city.name;
  $('optCount').textContent=flags().length||'';
  $('conditions').innerHTML=flags().map(x=>'<button class="filtertag" data-options>'+x[1]+'</button>').join('');
- $('local').innerHTML='<h2>'+icon('building')+city.name+'送件須知</h2><p class="office">'+esc(city.office)+'</p><p>'+esc(city.notes[0])+'</p><button class="outline" data-local>地方須知與表單</button>';
- renderRows();
+ listTools();renderRows();
 }
+function setRoute(track){
+ data().track=track;save();$('openOnly').checked=false;$('itemSearch').value='';renderList();updateCityUrl();
+}
+function updateCityUrl(){
+ try{const u=new URL(location.href);u.searchParams.set('city',city.name);if(currentTrack())u.searchParams.set('route',currentTrack());else u.searchParams.delete('route');history.replaceState(null,'',u.href)}catch{}
+}
+
 function modal(title,html){
  $('dlgTitle').textContent=title;
  $('dialogbody').innerHTML=html;
@@ -95,7 +183,7 @@ function modal(title,html){
  $('close').focus({preventScroll:true});
 }
 function showCity(){
- modal(city.name+'送件須知','<p>'+esc(city.office)+'</p>'+noteList(city)+'<h3>地方書表與查核依據</h3><p class="note">'+(city.level==='forms'?'本區整理可取得的書表與流程，未涵蓋完整收件清單。':'本區摘錄申請清單或地方規定，請核對受理機關的完整版本。')+'公會協檢與行政掛號可能分屬不同階段。</p>'+links(city)+'<h3>中央書表</h3>'+external('國土管理署｜建築執照申請審核書表',formsURL));
+ modal(city.name+'送件須知','<p>'+esc(city.office)+'</p>'+noteList(city)+gaps(city)+'<h3>地方書表與查核依據</h3><p class="note">核對表列日期、掛號與協審階段。日期未標示的檔案以機關現掛版本為準。</p>'+links(city)+'<h3>中央書表</h3>'+external('國土管理署｜建築執照申請審核書表',formsURL));
 }
 function options(){
  modal(city.name+'案件條件','<p>勾選符合的條件，會在文件與圖說清單各加列提醒。未勾選的條件仍須由設計人確認是否適用。</p><div class="formgrid">'+extras.map(x=>'<label><input class="box" type="checkbox" value="'+x[0]+'" '+(data().flags.includes(x[0])?'checked':'')+'>'+x[1]+'</label>').join('')+'</div><div class="buttons"><button class="outline" id="cancel">取消</button><button id="apply" class="solid">套用條件</button></div>');
@@ -118,26 +206,30 @@ function renderRules(){
 }
 function renderSources(){
  const all=[city,...cities.filter(c=>c!==city)];
- $('sources').innerHTML='<div class="titleblock"><h1>資料來源</h1><p>整理日期 2026 年 12 月 27 日。收錄中央法規、書表和 '+cities.reduce((s,c)=>s+c.sources.length,0)+' 個地方機關或建築師公會來源。</p></div><article class="paper sourcesPanel"><h2>清單適用範圍</h2><p>本工具以一般新建建造執照為主。增改修建、變更設計、雜項執照、農舍、工廠及特殊地區等，另有適用程序，請洽有管轄權的機關。地方資料為摘錄，未逐筆涵蓋全部申請途徑、專案審查與後續補件。</p><p>「法定」依建築法第 30 至 32 條整理。「地方」指當地表單、圖說或協審重點，請依案件選用。「依案」與「檢討」供確認適用性，未必須獨立成冊。確認免附後可標為不適用。進度只代表個人備件紀錄。</p><p>資料為整理日所查得的版本，未自動同步。部分公會表單、自治條例轉載及作業範本較早。請核對送件日的生效條文、過渡規定、地方最新公告及建築師簽證意見。</p><p>清單勾選與案件條件依縣市分開，在此瀏覽器每縣市保留一組。換案請先列印，再重設進度並調整條件。清除網站資料、更換瀏覽器或網域不會保留原進度。</p></article><article class="paper sourcesPanel"><h2>中央法規與書表</h2><div class="linklist">'+['law','general','design','structure','equipment','geo','sw','condo'].map(k=>ref(k)).join('')+external('國土管理署｜建築執照申請審核書表',formsURL)+'</div></article><article class="paper sourcesPanel"><h2>各縣市資料</h2><p>展開縣市查看承辦機關、書表和適用限制。部分連結會直接下載檔案。</p>'+all.map((c,i)=>'<details '+(i?'':'open')+'><summary>'+c.name+'　<span class="tag">'+(c.level==='forms'?'地方書表':'申辦清單或自治條例')+'</span></summary><p>'+esc(c.office)+'</p>'+noteList(c)+links(c)+'</details>').join('')+'</article>';
+ $('sources').innerHTML='<div class="titleblock"><h1>資料來源與版本</h1><p>2026 年 12 月 27 日整理，共 '+cities.reduce((n,c)=>n+c.sources.length,0)+' 筆地方來源。點開各縣市查看發布日、表列版次及未能確認的部分。</p></div><article class="paper sourcesPanel"><h2>表單怎麼選</h2><p>以一般新建案為主。先依基地與受理途徑選表，確認掛號、協審、補正、核發副本或開工的繳交時點。案件條件只加列提醒。清單中的檢核點可能共用同一份附件，正式份數請以受理機關通知為準。</p><p>「中央 DOC」由國土管理署提供。地方如要求系統條碼、電子簽章或專用格式，請優先採其規定。公會檔案僅用於相應作業。範例、原表及製圖依據供比對，照片、設計圖、計算書及個案核准文件須另行製作或申領。</p><p>本頁為人工整理的公開版本，部分原表未標版次，部分直連有網路限制。發布日、修正日與施行日可能不同，請另查申請日的法令、過渡規定與機關公告。法規原文取自全國法規資料庫，繁複表列及補充圖檔請併開官方原件。</p><p>進度只存於此瀏覽器，每縣市一組。「只看地方」及關鍵字不會變更總進度或列印範圍。不同案件請先列印再重設進度。這次改版保留可對應的通用勾選，地方舊序號已改為分項，請重新查核。</p></article><article class="paper sourcesPanel"><h2>中央書表下載</h2><div class="linklist">'+external('國土管理署｜全部書表及修訂紀錄',formsURL)+external('建築執照書表系統',formSystem)+external('地政電子謄本',transcript)+'</div><div class="formLibrary">'+Object.keys(officialForms).map((code,i)=>external(code+' '+formNames[i]+' · DOC',officialForms[code])).join('')+'</div></article><article class="paper sourcesPanel"><h2>中央法規</h2><div class="linklist">'+Object.keys(statutes).map(k=>ref(k)).join('')+'</div></article><article class="paper sourcesPanel"><h2>地方清單與版本</h2>'+all.map((c,i)=>'<details '+(i?'':'open')+'><summary>'+c.name+'　<span class="tag">'+c.forms.length+' 項書件 · '+c.drawings.length+' 項圖說</span></summary><p>'+esc(c.office)+'</p>'+noteList(c)+gaps(c)+links(c)+'</details>').join('')+'</article>';
 }
+
 function page(){
- const section=['sources','rules'].includes(location.hash.slice(1))?location.hash.slice(1):'list';
- for(let p of ['list','rules','sources'])$(p).hidden=p!==section;
+ const key=location.hash.slice(1).split('/')[0],section=['laws','sources','rules'].includes(key)?key:'list';
+ for(let p of ['list','rules','laws','sources'])$(p).hidden=p!==section;
  $('hero').hidden=section!=='list';
  document.querySelectorAll('nav a').forEach(a=>{const active=a.dataset.page===section;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- if(section==='rules')renderRules();else if(section==='sources')renderSources();else renderList();
- document.title=({list:city.name+'建照送件清單',rules:'法規圖解',sources:'資料來源'})[section]+'｜建照筆記';
+ if(section==='laws')lawForm();else if(section==='rules')renderRules();else if(section==='sources')renderSources();else renderList();
+ document.title=({list:city.name+'建照送件清單',rules:'法規圖解',laws:'逐條法規',sources:'資料來源'})[section]+'｜建照筆記';
  window.scrollTo(0,0);
 }
 function printLayout(){
  const sel=flags().map(x=>x[1]).join('、')||'未另外勾選';
- let html='<h1>'+city.name+'｜建照送件清單</h1><p>一般新建案　'+esc(city.office)+'　　列印日 '+new Date().toLocaleDateString('zh-TW')+'</p><p>加列條件　'+sel+'</p>'+noteList(city);
+ let html='<h1>'+city.name+esc(currentTrack()?' · '+currentTrack():'')+'｜建照送件清單</h1><p>一般新建案　'+esc(city.office)+'　　列印日 '+new Date().toLocaleDateString('zh-TW')+'</p><p>加列條件　'+sel+'</p>'+noteList(city)+gaps(city);
  for(let m of ['doc','plan']){
   const c=counts(flat(m));
   html+='<h2>'+(m==='doc'?'文件清單':'圖說清單')+'　已完成 '+c.done+' / '+c.total+'　不適用 '+c.skipped+'</h2>';
   for(const [g,items] of groups(m)){
    html+='<h3>'+esc(g)+'</h3>';
-   for(const [id,name,,topic,label] of items)html+='<p class="pr">'+['□','☑','免'][status(id)]+'　'+esc(name)+'　〔'+label+'〕'+(topic?'　'+byId(topic)[2]:'')+'</p>';
+   for(const row of items){
+    const [id,name,hint,topic,label,x]=row;
+    html+='<p class="pr">'+['□','☑','免'][status(id)]+'　'+esc(name)+'　〔'+esc(scopeText(x)||label)+'〕 '+rowLink(row)+(x?'<br><small>'+esc(hint)+'</small>':'')+'</p>';
+   }
   }
  }
  html+='<h2>地方來源</h2>'+links(city)+'<p>本表列出兩頁籤全部檢核項目，含已標不適用者。地方書表與通用文件重疊時，依受理機關要求備份。資料整理於 2026/12/27，請按個案核對現行法令、圖說比例尺及地方公告。</p>';
@@ -148,9 +240,13 @@ document.querySelectorAll('i[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.
 const order=[['北部','臺北市 新北市 基隆市 桃園市 新竹市 新竹縣'],['中部','苗栗縣 臺中市 彰化縣 南投縣 雲林縣'],['南部','嘉義市 嘉義縣 臺南市 高雄市 屏東縣'],['東部','宜蘭縣 花蓮縣 臺東縣'],['離島','澎湖縣 金門縣 連江縣']];
 $('city').innerHTML=order.map(([a,b])=>'<optgroup label="'+a+'">'+b.split(' ').map(n=>'<option>'+n+'</option>').join('')+'</optgroup>').join('');
 $('picks').innerHTML=topics.slice(0,3).map(t=>topicButton(t[0])).join('');
-$('city').onchange=e=>{city=cities.find(c=>c.name===e.target.value);$('openOnly').checked=false;save();renderList();document.title=city.name+'建照送件清單｜建照筆記'};
+$('city').onchange=e=>{city=cities.find(c=>c.name===e.target.value);$('openOnly').checked=false;$('itemSearch').value='';save();updateCityUrl();renderList();document.title=city.name+'建照送件清單｜建照筆記'};
 for(let t of ['doc','plan'])$(t).onclick=()=>{kind=t;renderRows()};
 $('openOnly').onchange=renderRows;
+$('itemSearch').oninput=renderRows;
+$('jump').onchange=e=>{if(e.target.value)$(e.target.value).scrollIntoView({block:'start'});e.target.value=''};
+$('localOnly').onchange=renderRows;
+$('routes').onclick=e=>{const target=e.target.closest('[data-route]');if(target)setRoute(target.dataset.route)};
 $('rows').addEventListener('change',e=>{
  const id=e.target.dataset.check;if(!id)return;
  data().state[id]=e.target.checked?1:0;save();
@@ -178,7 +274,7 @@ document.addEventListener('click',e=>{
    case 'reset':modal('重設'+city.name+'的進度？','<p>會清除這個縣市所有已完成及不適用的標記，保留案件條件。其他縣市不受影響。</p><div class="buttons"><button id="cancel" class="outline">取消</button><button id="confirmReset" class="solid">確認重設</button></div>');break;
    case 'confirmReset':data().state={};save();$('dialog').close();renderList();break;
    case 'clearQuery':category='全部';query='';renderRules();break;
-   case 'showAll':$('openOnly').checked=false;renderRows();break;
+   case 'showAll':$('openOnly').checked=false;$('localOnly').checked=false;$('itemSearch').value='';renderRows();break;
    case 'toTop':window.scrollTo(0,0);break;
    case 'print':printLayout();window.print();break;
  }
