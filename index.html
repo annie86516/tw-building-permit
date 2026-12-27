@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#103d42">
+<title>建照筆記｜臺灣建照送件清單與法規圖解</title>
+<meta name="description" content="切換臺灣 22 縣市，逐項核對新建案建照文件與工程圖說，查閱地方表單、建築法及建築技術規則圖解。">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="#list"><img src="mark.svg" width="38" height="38" alt="">建照筆記</a>
+<nav aria-label="主選單">
+<a href="#list" data-page="list">送件清單</a><a href="#rules" data-page="rules">法規圖解</a><a href="#sources" data-page="sources">資料來源</a>
+</nav>
+<button id="print" class="solid"><i data-i="print"></i><span>列印清單</span></button>
+</div></header>
+<main class="wrap">
+<section id="hero">
+<div id="architecture" aria-hidden="true"></div>
+<div class="intro">
+<h1>建照送件清單</h1>
+<p>依基地所在縣市，核對一般新建案的申請文件與工程圖說。</p>
+<div class="actions"><label class="city"><i data-i="pin"></i><select id="city" aria-label="選擇基地縣市"></select><i data-i="down"></i></label>
+<button id="options"><i data-i="adjust"></i>案件條件<span id="optCount"></span></button></div>
+</div>
+</section>
+<section id="list">
+<div class="columns">
+<div class="paper checklist">
+<div class="tabs"><div class="tabpair">
+<button id="doc" aria-pressed="true"><i data-i="doc"></i>文件清單<span></span></button>
+<button id="plan" aria-pressed="false"><i data-i="plan"></i>圖說清單<span></span></button></div>
+<label class="switch"><input type="checkbox" id="openOnly"><span></span>只看待辦</label></div>
+<div id="conditions"></div><div id="rows"></div>
+<div class="footline"><span>同一份資料可對應多個檢核項目，無須重複備份。</span><button id="toTop" class="textbtn">回到頂端</button></div>
+</div>
+<aside>
+<section class="paper tracker"><div class="sideTitle"><h2>準備進度</h2><button class="plain" id="reset" title="重設本縣市的進度" aria-label="重設進度"><i data-i="reset"></i></button></div>
+<div class="counts" aria-live="polite"></div>
+<div class="save"><i data-i="save"></i><span id="saveText">進度自動儲存於此瀏覽器</span></div>
+</section>
+<section class="paper info" id="local"></section>
+<section class="paper quick"><h2>常用法規圖解</h2><div id="picks"></div></section>
+</aside>
+</div>
+</section>
+<section id="rules" hidden></section>
+<section id="sources" hidden></section>
+</main>
+<footer class="wrap"><span>建照筆記 · 2026.12.27 整理</span><span>供送件前核對。請由建築師依個案適用法令及主管機關最新公告確認。</span><a href="https://github.com/annie86516/tw-building-permit" target="_blank" rel="noopener">GitHub</a></footer>
+<dialog id="dialog" aria-labelledby="dlgTitle"><div class="dialoghead"><h2 id="dlgTitle"></h2><button id="close" class="plain" aria-label="關閉"><i data-i="close"></i></button></div><div id="dialogbody"></div></dialog>
+<div id="printArea"></div>
+<noscript>請開啟瀏覽器的 JavaScript 功能以切換縣市與使用清單。</noscript>
+<script src="cities.js"></script><script src="guide.js"></script><script src="items.js"></script><script src="art.js"></script><script src="diagrams.js"></script><script src="app.js"></script>
+</body></html>
