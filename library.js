@@ -40,8 +40,14 @@ function articleNotes(k,x){
 }
 function lawForm(){
  const s=libraryState,parts=location.hash.split('/');
- if(bookLabels[parts[1]]&&/^\d+(-\d+)?$/.test(parts[2]||''))Object.assign(s,{key:parts[1],term:parts[2],chapter:'',filter:'all',offset:0});
- $('laws').innerHTML='<div class="titleblock"><h1>逐條法規</h1><p>建築技術規則四編收錄 1,182 個條號，含 462 條已刪除及 1 條施行日另定。另列建築法與太陽光電標準。</p></div><div id="bookTabs" class="bookTabs"></div><article class="paper lawpanel"><div class="lawtools"><input type="search" id="fullSearch" placeholder="輸入條號或關鍵字，例如 3-3、樓梯" aria-label="在選取的法規內搜尋"><select id="chapter" aria-label="篩選章別"></select><select id="lawStatus" aria-label="篩選狀態"><option value="all">全部狀態</option><option value="normal">排除刪除條文</option><option value="deleted">已刪除</option><option value="later">施行日另定</option></select></div><div id="lawCount"></div><div id="lawRows"></div><div id="paging"></div></article>';
+ const direct=bookLabels[parts[1]]&&/^\d+(-\d+)?$/.test(parts[2]||'')?lawBooks[parts[1]]?.rows.find(x=>x.n===parts[2]):null;
+ if(direct){
+  const k=parts[1];
+  $('laws').innerHTML='<div class="readCrumb"><a href="#laws">← 逐條法規</a><a href="#rules">動畫目錄</a><button class="textbtn" id="openLawLookup">查其他條文</button></div><article class="paper directArticle"><div class="directTitle"><h1>'+esc(bookLabels[k])+'　<span>第 '+direct.n+' 條</span></h1><p>'+esc(direct.chapter+'　'+direct.section)+'　·　'+esc(lawBooks[k].date)+' 修正</p></div><div id="lawRows">'+fullArticle(k,direct,true)+'</div></article>';
+  $('openLawLookup').onclick=openSearch;
+  mountScenes();return;
+ }
+ $('laws').innerHTML='<div class="titleblock"><h1>逐條法規</h1><p>四編共 1,182 個條號，720 條附白話說明、適用條件、情境範例和送件檢核。另保留 462 條已刪除紀錄。移編、期限屆滿及施行日另定者均另標示。</p></div><div id="bookTabs" class="bookTabs"></div><article class="paper lawpanel"><div class="lawtools"><input type="search" id="fullSearch" placeholder="輸入條號或關鍵字，例如 3-3、樓梯" aria-label="在選取的法規內搜尋"><select id="chapter" aria-label="篩選章別"></select><select id="lawStatus" aria-label="篩選狀態"><option value="all">全部狀態</option><option value="normal">排除刪除條文</option><option value="motion">有動畫圖解</option><option value="real">有官方函釋案例</option><option value="special">移編或屆滿</option><option value="deleted">已刪除</option><option value="later">施行日另定</option></select></div><div id="lawCount"></div><div id="lawRows"></div><div id="paging"></div></article>';
  $('bookTabs').innerHTML=Object.entries(bookLabels).map(([k,label])=>'<button data-book="'+k+'" class="outline" aria-pressed="'+(s.key===k)+'">'+label+' <small>'+lawBooks[k].rows.length+'</small></button>').join('');
  $('chapter').innerHTML='<option value="">全部章節</option>'+[...new Set(lawBooks[s.key].rows.map(x=>x.chapter))].map(c=>'<option>'+esc(c)+'</option>').join('');
  $('chapter').value=s.chapter;$('lawStatus').value=s.filter;$('fullSearch').value=s.term;
@@ -54,17 +60,11 @@ function clearLawHash(){if(location.hash.startsWith('#laws/'))try{history.replac
 function lawResults(){
  let {key:k,chapter,term,filter,offset}=libraryState,d=lawBooks[k],t=term.normalize('NFKC').toLowerCase().replace(/\s/g,'');
  const no=t.match(/^第?(\d+)(?:條?[-之](\d+))?條?$/),num=no?no[1]+(no[2]?'-'+no[2]:''):'';
- const found=d.rows.filter(x=>(!chapter||chapter===x.chapter)&&(filter==='all'||(filter==='normal'?x.status!=='刪除':filter==='deleted'?x.status==='刪除':x.status.includes('另定')))&&(!t||(num?num===x.n:(x.chapter+x.section+x.p.join('')).normalize('NFKC').toLowerCase().replace(/\s/g,'').includes(t))));
+ const found=d.rows.filter(x=>(!chapter||chapter===x.chapter)&&(filter==='all'||(filter==='real'?!!examplesFromOffice[k+'/'+x.n]:filter==='motion'?hasScene(k+'/'+x.n):filter==='special'?['移至構造編','施行期限屆滿'].includes(x.status):filter==='normal'?x.status!=='刪除':filter==='deleted'?x.status==='刪除':x.status.includes('另定')))&&(!t||(num?num===x.n:(x.chapter+x.section+x.p.join('')+(ruleOf(k,x)||[]).slice(0,4).join('')).normalize('NFKC').toLowerCase().replace(/\s/g,'').includes(t))));
  const per=25,shown=found.slice(offset,offset+per);
  $('lawCount').innerHTML='<span>'+esc(statutes[k][0])+' · '+d.date+' 修正</span>'+external('全國法規資料庫',lawURL(k))+'<strong>共 '+found.length+' 條</strong>';
  $('lawRows').innerHTML=shown.map(x=>lawRow(k,x,found.length===1)).join('')||'<div class="empty">本編沒有符合的條文。請更換編別或調整篩選條件。</div>';
+ mountScenes();
  $('paging').innerHTML=found.length>per?'<button class="outline" data-offset="'+(offset-per)+'" '+(offset?'':'disabled')+'>上一頁</button><span>'+Math.floor(offset/per+1)+' / '+Math.ceil(found.length/per)+'</span><button class="outline" data-offset="'+(offset+per)+'" '+(offset+per>=found.length?'disabled':'')+'>下一頁</button>':'';
 }
-function lawRow(k,x,open){
- const [generalNote,topic]=articleNotes(k,x),custom=caseNotes[k+'/'+x.n],note=custom||generalNote;
- const title=(x.p.flat().join('')).replace(/\s+/g,' ').trim(),preview=x.status==='刪除'?'':title.slice(0,62)+(title.length>62?'…':'');
- const noteLabel=x.status==='刪除'||x.status.includes('另定')?'適用提醒':custom?'本條檢核':'章節檢核';
- const links=x.files.map(([name,url])=>external(name,url)).join('');
- return '<details class="lawRow" '+(open?'open':'')+'><summary><b>第 '+x.n+' 條</b><div><small>'+esc(x.chapter+' '+x.section)+'</small>'+(x.status?'<span class="caution">'+x.status+'</span>':'')+'<div class="excerpt">'+esc(preview)+'</div></div>'+icon('down')+'</summary><div class="lawBody"><div class="advice"><strong>'+noteLabel+'</strong> '+esc(note)+(topic?' '+topicButton(topic,'相關圖解'):'')+'</div><h3>條文原文</h3>'+x.p.map(p=>Array.isArray(p)?'<pre tabindex="0">'+esc(p[0])+'</pre>':'<p>'+esc(p)+'</p>').join('')+'<div class="articleLinks">'+external('官方第 '+x.n+' 條',articleURL(k,x.n))+links+'<a href="#laws/'+k+'/'+x.n+'">本條連結</a></div></div></details>';
-}
-
+function lawRow(k,x,open){return fullArticle(k,x,open)}

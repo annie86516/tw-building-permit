@@ -13,10 +13,11 @@ const officialForms={
   "A13-2": "https://www.nlma.gov.tw/uploads/files/e844206db2b7189d8fbc384f41d666c0.doc",
   "A13-3": "https://www.nlma.gov.tw/uploads/files/c2c958939fcfb5b74fcc62170b2e67dd.doc",
   "A21-1": "https://www.nlma.gov.tw/uploads/files/8a2b462c9382fa4233a79e3ab75be22d.doc",
+  "A21-4": "https://www.nlma.gov.tw/uploads/files/47386fffdf54cb8cd307da1cbd47e0c9.doc",
   "A23-1": "https://www.nlma.gov.tw/uploads/files/59b6234902c9b78beb2350bfc096e524.doc",
   "D11-1": "https://www.nlma.gov.tw/uploads/files/90eea218e213ea232c3e130485bbfde4.doc"
 };
-const formNames=['建造執照申請書','起造人名冊','設計人名冊','建築物概要表','委託書','增建概要表','地號表','土地使用權同意書','共同壁使用協定','變更設計審查表','規定項目審查表','使用道路申請書','雜項執照申請書','山坡地雜項執照審查表','拆除執照申請書'];
+const formNames=['建造執照申請書','起造人名冊','設計人名冊','建築物概要表','委託書','增建概要表','地號表','土地使用權同意書','共同壁使用協定','變更設計審查表','規定項目審查表','使用道路申請書','雜項執照申請書','雜項工作物概要表','山坡地雜項執照審查表','拆除執照申請書'];
 const transcript='https://ep.land.nat.gov.tw/',formSystem='https://cloudbm.nlma.gov.tw/CPTL/index.jsp';
 statutes.solar=['建築物設置太陽光電發電設備標準','D0070319'];
 topics.push(['solar','結構與設備','太陽光電圖說與減免文件','新建案先核對用途類組及建築面積。','solar','2～9',
