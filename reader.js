@@ -22,6 +22,7 @@ const examplesFromOffice={
  'design/162':[12840,'不規則形狀的梯廳，能否全部免計容積？','原函釋討論同一梯廳內各段淨深及面積上限。檢討圖宜畫出各段符合條件的區域和計算方式。'],
  'design/163':[11408,'基地外的通行空間能當作本基地法定空地嗎？','函釋區分基地內、外的通路，以及實施容積管制前後的適用差異。地籍界線與原照時間都須查清。']
 };
+Object.assign(examplesFromOffice,extraCases);
 const linkedById=new Map();
 for(const [key,note] of Object.entries(articleGuides)){
  for(const id of note[4]){
@@ -32,7 +33,7 @@ for(const [key,note] of Object.entries(articleGuides)){
 const itemByKey=id=>[...paperwork,...plans].find(r=>r[0]===id);
 const ruleOf=(k,x)=>articleGuides[k+'/'+x.n];
 const officialEx=key=>{
- const d=examplesFromOffice[key];return d?'<div class="agencyExample"><strong>官方函釋案例</strong><h4>'+esc(d[1])+'</h4><p>'+esc(d[2])+'</p>'+external('查閱原函與當時適用條文','https://www.nlma.gov.tw/ch/titlelist/interpcomp/'+d[0])+'</div>':'';
+ const d=examplesFromOffice[key];return d?'<div class="agencyExample"><strong>官方函釋案例</strong><h4>'+esc(d[1])+'</h4><p>'+esc(d[2])+'</p>'+(d[3]?'<small>'+esc(d[3])+'</small><br>':'')+external('查閱原函與當時適用條文','https://www.nlma.gov.tw/ch/titlelist/interpcomp/'+d[0])+'</div>':'';
 };
 function relatedItem(row){
  const [id,name]=row;
@@ -67,7 +68,7 @@ function revealItem(id){
  btn.closest('.row').classList.add('targetCheck');btn.scrollIntoView({block:'center'});btn.focus({preventScroll:true});
 }
 const olderAnimations={'design/1':'area','design/161':'area','design/93':'escape','design/41':'light','design/42':'light'};
-function sceneFor(key){return basicScenes[key]||specialScenes[key]||frameScenes[key]||serviceScenes[key]||extraScenes[key]}
+function sceneFor(key){return basicScenes[key]||specialScenes[key]||frameScenes[key]||serviceScenes[key]||extraScenes[key]||moreDesign[key]||moreSystems[key]}
 function hasScene(key){return !!(olderAnimations[key]||sceneFor(key))}
 function isCurrent(k,x){return !x.status||x.status==='部分施行日另定'}
 function readGuide(k,x){
@@ -80,7 +81,7 @@ function readGuide(k,x){
   const r=itemByKey(id);
   return '<a class="mappedCheck" href="#list/'+id+'">'+icon(paperwork.includes(r)?'doc':'plan')+esc(r[1])+' ↗</a>';
  }).join('');
- return mark+'<section class="explain"><div><h3>白話說明</h3><p>'+esc(easy)+'</p></div><div><h3>適用條件</h3><p>'+esc(when)+'</p></div><div class="worked"><h3>實務情境範例</h3><p>'+esc(example)+'</p></div>'+officialEx(key)+
+ return mark+'<section class="explain"><div><h3>白話說明</h3><p>'+esc(easy)+'</p></div><div><h3>適用條件</h3><p>'+esc(when)+'</p></div><div class="worked"><h3>實務情境範例</h3><p>'+esc(example)+'</p></div>'+glossary(easy+when+example)+officialEx(key)+
  (hasScene(key)?'<div class="motionSlot" data-scene="'+key+'"></div>':'')+'<div class="submission"><h3>送件怎麼檢討</h3><p>'+esc(check)+'</p><div class="checkChips">'+chips+'</div><small>連到目前縣市的通用檢核。施工、驗收或使用階段的紀錄，請依實際繳交時點準備。</small></div></section>';
 }
 function fullArticle(k,x,open){

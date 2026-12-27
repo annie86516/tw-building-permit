@@ -61,77 +61,99 @@ function setCheck(id,mode){
 }
 function packSheets(){
  const b=bookView;
- b.key=routeLabel()+'/'+b.style;
+ b.key='paper1:'+routeLabel()+'/'+b.style;
  b.sheets=[];
  for(const group of bookletGroups(b.style)){
-  for(let i=0;i<group.items.length;i+=5){
-   b.sheets.push({label:group.label,items:group.items.slice(i,i+5),from:i+1,to:Math.min(i+5,group.items.length),total:group.items.length,official:group.official});
+  for(let i=0;i<group.items.length;i++){
+   b.sheets.push({label:group.label,items:group.items.slice(i,i+1),from:i+1,to:Math.min(i+1,group.items.length),total:group.items.length,official:group.official});
   }
  }
  b.at=Math.min(Math.max(0,Number(data().pages?.[b.key])||0),b.sheets.length-1);
+ if(!b.initialized&&params.get('city')===city.name&&/^\d{1,3}$/.test(params.get('p')||''))b.at=Math.min(Math.max(0,+params.get('p')-1),b.sheets.length-1);
+ b.initialized=true;
 }
 function openBinder(){
- const b=bookView;
- b.style=data().bookMode?.[routeLabel()]||'standard';packSheets();
- $('book').innerHTML='<div class="binderTop"><div><h1>送件檢查簿</h1><p>'+esc(routeLabel())+'　<a href="#list">變更縣市與案件條件</a></p></div><div class="binderOpts"><label>基地縣市 <select id="bookCity">'+$('city').innerHTML+'</select></label><label>檢查範圍 <select id="scopeBook"><option value="standard">地方與通用</option><option value="local">只查地方</option>'+(['縣府一般','縣府協審'].includes(currentTrack())?'<option value="p1">P1 原順序 1–51</option>':'')+'</select></label></div></div><div class="folio"><aside class="folioIndex paper"><div id="bookSummary"></div><h2>檢查順序</h2><div id="bookIndex"></div><button class="textbtn localNote" data-local>本縣市送件須知與待確認事項</button></aside><div class="folioMain"><div id="sheet" class="paper"></div><div id="bookNav"></div></div></div>';
+ discardFold();const b=bookView;
+ b.single=params.get('view')==='single'&&!b.viewChosen?true:data().singlePage||false;b.style=!b.initialized&&params.get('scope')==='local'?'local':data().bookMode?.[routeLabel()]||'standard';packSheets();
+ $('book').innerHTML='<div class="binderTop"><div><h1>送件檢查簿</h1><p>'+esc(routeLabel())+'　<a href="#list">案件條件</a>　<button data-origin class="textbtn">順序與表單依據</button></p></div><div class="binderOpts"><label>基地縣市 <select id="bookCity">'+$('city').innerHTML+'</select></label><label>檢查範圍 <select id="scopeBook"><option value="standard">地方與通用</option><option value="local">只查地方</option>'+(['縣府一般','縣府協審'].includes(currentTrack())?'<option value="p1">P1 原順序 1–51</option>':'')+'</select></label></div></div><div class="readingBar"><div id="bookNav"></div><div id="bookSummary"></div></div><div class="bookDesk"><div id="sheet" aria-label="可拖曳頁角翻閱的檢查簿"></div></div><div id="bookTools"></div>';
  $('bookCity').value=city.name;$('bookCity').onchange=e=>switchBookCity(e.target.value);
  $('scopeBook').value=b.style;
- $('scopeBook').onchange=e=>{b.style=e.target.value;data().bookMode||={};data().bookMode[routeLabel()]=b.style;save();packSheets();paintSheet()};
+ $('scopeBook').onchange=e=>{discardFold();b.style=e.target.value;data().bookMode||={};data().bookMode[routeLabel()]=b.style;save();packSheets();paintSheet()};
  $('book').onclick=e=>{
-  const el=e.target.closest('button');if(!el)return;
+  const el=e.target.closest('button');if(!el||b.curl)return;
+  if(el.hasAttribute('data-turn')){turnPaper(+el.dataset.turn);return}
   if(el.hasAttribute('data-flip'))flipTo(+el.dataset.flip);
+  if(el.hasAttribute('data-origin'))modal(city.name+'送件依據',auditNotice(city));
+  if(el.hasAttribute('data-preview'))viewAttachment(el.dataset.preview);
+  if(el.hasAttribute('data-original'))showOriginalRow(el.dataset.original);
+  if(el.hasAttribute('data-attach'))localFilePicker(el.dataset.attach);
   if(el.hasAttribute('data-book-mark')){
-   const id=el.dataset.entry,mode=el.dataset.bookMark;
-   setCheck(id,mode);paintSheet();
+   const id=el.dataset.entry,mode=el.dataset.bookMark;setCheck(id,mode);paintSheet();
    $('sheet').querySelector('[data-entry="'+id+'"][data-book-mark="'+mode+'"]')?.focus({preventScroll:true});
   }
-  if(el.id==='reviewList')showOutstanding();
+  if(el.id==='reviewList'||el.hasAttribute('data-report'))showOutstanding();
   if(el.id==='handoff')exportIssues();
   if(el.dataset.memo)pageNotes(el.dataset.memo);
+  if(el.id==='viewMode'){
+   b.viewChosen=true;b.single=!b.single;data().singlePage=b.single;save();paintSheet();
+  }
   if(el.id==='nextOpen'){
    const items=b.sheets.map((u,i)=>[i,u.items.find(r=>!status(r[0])&&!markOf(r[0]))?.[0]]).filter(p=>p[1]);
    const point=items.find(p=>p[0]>b.at)||items[0];if(point){flipTo(point[0]);focusRecord(point[1])}
   }
+  if(el.id==='openContents')bookContents();
  };
- $('sheet').ontouchstart=e=>{const p=e.touches[0];b.start=e.touches.length===1?[p.clientX,p.clientY]:null};
- $('sheet').ontouchend=e=>{if(!b.start)return;const p=e.changedTouches[0],dx=p.clientX-b.start[0],dy=p.clientY-b.start[1];b.start=null;if(Math.abs(dx)>78&&Math.abs(dx)>2*Math.abs(dy))flipTo(b.at+(dx>0?-1:1))};
- paintSheet();
+ dragPaper();paintSheet();
 }
 function flipTo(i){
- const b=bookView;if(i<0||i>=b.sheets.length||b.at===i)return;
- const forward=i>b.at;b.at=i;data().pages||={};data().pages[b.key]=i;save();paintSheet(forward?'forward':'backward');
+ const b=bookView;if(i<0||i>=b.sheets.length||!Number.isInteger(i))return;
+ discardFold();b.at=i;data().pages||={};data().pages[b.key]=i;save();paintSheet();
  const t=$('sheet');if(t.getBoundingClientRect().top<0)t.scrollIntoView({block:'start'});
 }
-function bookRow(row,pos){
- const [id,name,hint,topic,tag,x]=row,v=status(id)===1?'done':status(id)===2?'na':markOf(id)||'open';
- const buttons=[['open','待查'],['done','已備妥'],['missing','缺件'],['order','需調序'],['na','不適用']];
- let seq=bookView.style==='p1'?'P1 '+x.p1:scopeText(x)||tag;
- if(tag==='法定'||tag.startsWith('≥'))buttons.pop();
- const related=x?external(x.warn?'來源待核':'核對原表',city.sources[x.src].url):topicButton(topic,'檢討說明');
- return '<article class="sheetRow '+v+'"><div class="sequence">'+String(pos).padStart(2,'0')+'</div><div class="rec"><div class="rowTitle"><h3>'+esc(name)+'</h3>'+rowLink(row)+'</div><div class="recScope">'+esc(seq)+'　'+related+'　'+relatedButton(row)+'</div><p>'+esc(hint)+'</p>'+(data().memos?.[id]?'<p class="savedNote">備註　'+esc(data().memos[id])+'</p>':'')+'<div class="markSet"  role="group" aria-label="'+esc(name)+'的核對狀態">'+buttons.map(([key,title])=>'<button data-book-mark="'+key+'" data-entry="'+id+'" aria-pressed="'+(v===key)+'">'+title+'</button>').join('')+'<button data-memo="'+id+'">'+(data().memos?.[id]?'改備註':'＋ 備註')+'</button></div></div></article>';
+function bookContents(){
+ const b=bookView;
+ modal(city.name+'檢查順序','<p>每一頁對應一個核對項目。數字是本冊頁碼，裝訂依據與原表項次另列在每頁上方。先看適用階段，重複的書圖請依原表準備。</p><input id="inBook" type="search" aria-label="搜尋本冊" placeholder="搜尋名稱、表號或頁碼"><div id="bookIndex"></div>');
+ function render(){
+  const word=normalizeTerm($('inBook').value),terms=$('inBook').value.trim().split(/\s+/).map(normalizeTerm).filter(Boolean);
+  const hits=b.sheets.map((s,i)=>{
+   const r=s.items[0],title=normalizeTerm(r[1]+' '+(formCode(r)||'')),detail=normalizeTerm(scopeText(r[5])||r[4]),group=normalizeTerm(s.label);
+   const score=!word?(s.from===1?0:10):/^\d+$/.test(word)&&+word===i+1?0:title===word?1:terms.every(k=>title.includes(k))?2:terms.every(k=>(title+detail).includes(k))?3:terms.every(k=>(title+detail+group).includes(k))?4:10;
+   return {s,i,r,score};
+  }).filter(h=>h.score<10);
+  const direct=hits.some(h=>h.score<4);
+  $('bookIndex').innerHTML=hits.filter(h=>h.score<4||!direct).sort((a,b)=>a.score-b.score||a.i-b.i).map(({s,i,r})=>{
+   return '<button data-page-no="'+i+'" class="topicJump"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(word?r[1]:s.label)+'<small>'+esc(word?scopeText(r[5])||r[4]:(s.official||'本組為建議核對順序，請依個案適用性確認。'))+'</small></span>'+icon('link')+'</button>';
+  }).join('')||'<p>請換個關鍵字或切換檢查範圍。</p>';
+ }
+ $('inBook').oninput=render;$('bookIndex').onclick=e=>{const el=e.target.closest('[data-page-no]');if(el){$('dialog').close();flipTo(+el.dataset.pageNo);focusRecord(b.sheets[b.at].items[0][0])}};render();
 }
-function paintSheet(turn=''){
- const b=bookView,s=b.sheets[b.at],all=b.sheets.flatMap(t=>t.items),issues=all.filter(r=>markOf(r[0])).length;
- const c=counts(all),indexes=new Set(),last=b.sheets.length-1;
- $('bookIndex').innerHTML=b.sheets.map((t,i)=>{
-  if(indexes.has(t.label))return '';indexes.add(t.label);
-  return '<button data-flip="'+i+'" aria-pressed="'+(t.label===s.label)+'"><span>'+esc(t.label)+'</span><small>'+t.total+'</small></button>';
- }).join('');
- $('bookSummary').innerHTML='<strong>已備妥 '+c.done+' / '+c.total+'</strong><p>待查 '+(c.pending-issues)+'　不適用 '+c.skipped+'</p><button class="outline" id="reviewList">缺件與調序紀錄（'+issues+'）</button><div class="bookActions"><button class="textbtn" id="nextOpen" '+(c.pending===issues?'disabled':'')+'>下一頁待查</button><button class="textbtn" id="handoff">下載交接紀錄</button></div>';
- $('sheet').innerHTML='<div class="leaf '+turn+'"><div class="sheetTop"><div><small>'+esc(routeLabel())+'　·　第 '+(b.at+1)+' / '+b.sheets.length+' 頁</small><h2>'+esc(s.label)+'</h2></div><button class="outline" data-flip="'+(b.at-1)+'" '+(!b.at?'disabled':'')+'>上一頁</button><button class="solid" data-flip="'+(b.at+1)+'" '+(b.at===last?'disabled':'')+'>下一頁</button></div><p class="sheetIntro">'+esc(s.official||'本頁為建議核對順序。依案選用，裝訂及繳交階段以受理機關原表為準。')+'</p><div class="bookStack">'+s.items.map((r,i)=>bookRow(r,i+s.from)).join('')+'</div></div>';
- $('bookNav').innerHTML='<button class="outline" data-flip="'+(b.at-1)+'" '+(!b.at?'disabled':'')+'>← 上一頁</button><select id="sheetNo" aria-label="翻至指定頁">'+b.sheets.map((t,i)=>'<option value="'+i+'" '+(i===b.at?'selected':'')+'>'+(i+1)+' / '+b.sheets.length+'　'+esc(t.label)+' '+t.from+'–'+t.to+'</option>').join('')+'</select><button class="solid" data-flip="'+(b.at+1)+'" '+(b.at===last?'disabled':'')+'>下一頁 →</button>';
+function paintSheet(){
+ const b=bookView,at=bookStart(b.at),all=b.sheets.flatMap(t=>t.items),issues=all.filter(r=>markOf(r[0])).length;
+ const c=counts(all),total=b.sheets.length,one=singleLeaf(),last=at+leafCount()>=total;
+ $('bookNav').innerHTML='<button class="outline contentBtn" id="openContents">'+icon('book')+' 目錄</button><button class="turnKey" data-turn="-1" '+(!at?'disabled':'')+' aria-label="往前翻">‹</button><span class="pageNumber"><span aria-live="polite">'+(at+1)+(one||at===total-1?'':'–'+(at+2))+' / '+total+' 頁</span><select id="sheetNo" aria-label="翻至指定頁">'+b.sheets.map((s,i)=>'<option value="'+i+'" '+(i===b.at?'selected':'')+'>'+(i+1)+'　'+esc(s.items[0][1])+'</option>').join('')+'</select></span><button class="turnKey" data-turn="1" '+(last?'disabled':'')+' aria-label="往後翻">›</button><button class="textbtn" id="viewMode">'+(one?'雙頁':'單頁')+'</button>';
  $('sheetNo').onchange=e=>flipTo(+e.target.value);
+ $('bookSummary').innerHTML='<span>已備妥 <b>'+c.done+' / '+c.total+'</b></span><button class="outline" id="reviewList">缺件與調序（'+issues+'）</button><button class="textbtn" id="handoff">'+icon('download')+' 交接紀錄</button>';
+ $('sheet').className=one?'onePage':'paired';
+ $('sheet').innerHTML='<div id="pageStack">'+pagesNow(at)+'</div>'+flipCorners();
+ $('bookTools').innerHTML='<p>拖曳頁角、按左右方向鍵，或點箭頭翻頁。每頁一項，點文件可放大。</p><div><span>待查 '+(c.pending-issues)+'　不適用 '+c.skipped+'</span><button class="textbtn" id="nextOpen" '+(c.pending===issues?'disabled':'')+'>下一筆待查 →</button></div>';
+ hydratePreviews();
 }
+
 function showOutstanding(){
  const rows=bookView.sheets.flatMap((s,i)=>s.items.filter(r=>markOf(r[0])).map(r=>'<button class="issueJump" data-issue="'+i+'" data-id="'+r[0]+'"><b>'+ (markOf(r[0])==='order'?'需調序':'缺件')+'</b><span>第 '+(i+1)+' 頁 · '+esc(s.label)+'<br>'+esc(r[1])+(data().memos?.[r[0]]?'<br>備註　'+esc(data().memos[r[0]]):'')+'</span></button>'));
  modal('缺件與調序紀錄',rows.length?rows.join(''):'<p>目前範圍尚未標記缺件或需調序。待查的項目請逐頁核對。</p>');
  $('dialogbody').querySelectorAll('[data-issue]').forEach(el=>el.onclick=()=>{$('dialog').close();flipTo(+el.dataset.issue);focusRecord(el.dataset.id)});
 }
 function bookPrint(){
- $('printArea').innerHTML=bookView.sheets.map((s,i)=>'<section class="printSheet"><h2>'+esc(routeLabel())+'　'+esc(s.label)+'</h2><p>檢查簿第 '+(i+1)+' / '+bookView.sheets.length+' 頁　'+esc(s.official||'建議核對順序，請依當地原表確認。')+'</p>'+s.items.map((r,j)=>'<div class="printCheck"><b>'+String(s.from+j).padStart(2,'0')+'　'+esc(r[1])+'</b>　'+esc(scopeText(r[5])||r[4])+'<p>'+esc(r[2])+'</p><p>核對結果　'+(markOf(r[0])==='order'?'需調序':markOf(r[0])?'缺件':['□ 待查','已備妥','不適用'][status(r[0])])+'　　備註 '+esc(data().memos?.[r[0]]||'________________________')+'</p>'+rowLink(r)+'</div>').join('')+'<p>確認符合免附條件才標記為不適用。</p><p>核對人 __________________　日期 ________________</p></section>').join('');
+ const printGroups=[];bookView.sheets.forEach((s,i)=>{
+  const prev=printGroups.at(-1);
+  if(!prev||prev.items.length>=5||prev.label!==s.label)printGroups.push({...s,items:[...s.items],first:i+1,last:i+1});
+  else{prev.items.push(...s.items);prev.last=i+1}
+ });
+ $('printArea').innerHTML=printGroups.map((s,i)=>'<section class="printSheet"><h2>'+esc(routeLabel())+'　'+esc(s.label)+'</h2><p>檢查簿第 '+s.first+'–'+s.last+' / '+bookView.sheets.length+' 頁　'+esc(s.official||'建議核對順序，請依當地原表確認。')+'</p>'+s.items.map((r,j)=>'<div class="printCheck"><b>'+String(s.from+j).padStart(2,'0')+'　'+esc(r[1])+'</b>　'+esc(scopeText(r[5])||r[4])+'<p>'+esc(r[2])+'</p><p>核對結果　'+(markOf(r[0])==='order'?'需調序':markOf(r[0])?'缺件':['□ 待查','已備妥','不適用'][status(r[0])])+'　　備註 '+esc(data().memos?.[r[0]]||'________________________')+'</p>'+rowLink(r)+'</div>').join('')+'<p>確認符合免附條件才標記為不適用。</p><p>核對人 __________________　日期 ________________</p></section>').join('');
 }
 document.addEventListener('keydown',e=>{
  if($('book').hidden||$('dialog').open||e.altKey||e.metaKey||e.ctrlKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
- if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();flipTo(bookView.at+(e.key==='ArrowRight'?1:-1))}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();turnPaper(e.key==='ArrowRight'?1:-1)}
 });
 

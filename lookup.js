@@ -12,7 +12,8 @@ function fullIndex(){
  return rulesCache;
 }
 function openSearch(){
- modal('快速查詢','<p class="searchHint">'+esc(routeLabel())+'　查這個案件的文件、圖說，以及各編法規。</p><input id="findText" aria-label="查文件、圖說或法規" type="search" autocomplete="off" placeholder="打關鍵字、表號或條號，如 電梯、A11-1、第 35 條"><div id="quickWords" class="quickWords"></div><div id="searchTotals" class="quickWords" role="group" aria-label="篩選搜尋結果"></div><div id="quickResults"></div>');
+ modal('快速查詢','<p class="searchHint">'+esc(routeLabel())+'　查這個案件的文件、圖說，以及各編法規。</p><input id="findText" aria-label="查文件、圖說或法規" type="search" autocomplete="off" placeholder="打關鍵字、表號或條號，如 電梯、A11-1、第 35 條"><button class="textbtn" id="allTerms">建照用語白話查詢</button><div id="quickWords" class="quickWords"></div><div id="searchTotals" class="quickWords" role="group" aria-label="篩選搜尋結果"></div><div id="quickResults"></div>');
+ $('allTerms').onclick=wordShelf;
  const catalog=['doc','plan'].flatMap(k=>flat(k).map(r=>({kind:k,key:r[0],title:r[1],description:r[2],row:r,head:normalizeTerm(r[1]+' '+(formCode(r)||'')+' '+scopeText(r[5])),body:normalizeTerm(r[2]+' '+resource(r)[0])}))).concat(fullIndex());
  const labels={all:'全部',doc:'文件',plan:'圖說',law:'法規'};
  const q=$('findText');let area='all',limit=15,matches=[];
@@ -55,8 +56,14 @@ function openSearch(){
  };
  q.oninput=find;q.value=searchMemory;find();q.focus();q.select();
 }
+function wordShelf(){
+ modal('建照用語白話查詢','<p>想知道一個詞在文件裡的意思？輸入名稱或生活用語，看看要核對哪裡。</p><input id="termSearch" type="search" aria-label="查建照用語" placeholder="例如 起造人、套繪、封口"><div id="termsList"></div>');
+ const field=$('termSearch');
+ function findTerm(){const q=normalizeTerm(field.value);$('termsList').innerHTML=Object.entries(plainWords).filter(([k,v])=>normalizeTerm(k+v).includes(q)).map(([k,v])=>'<section><h3>'+esc(k)+'</h3><p>'+esc(v)+'</p></section>').join('')||'<p>請換個字試試看。</p>'}
+ field.oninput=findTerm;findTerm();field.focus()
+}
 function motionDirectory(){
- const keys=Object.keys({...basicScenes,...specialScenes,...frameScenes,...serviceScenes,...extraScenes});
+ const keys=Object.keys({...basicScenes,...specialScenes,...frameScenes,...serviceScenes,...extraScenes,...moreDesign,...moreSystems});
  const area=$('motionIndex');if(!area)return;
  let selected='全部';
  function paint(){

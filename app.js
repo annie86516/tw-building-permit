@@ -107,6 +107,7 @@ function resource(row){
 }
 function rowLink(row){
  let [label,url,type]=resource(row);
+ if(row[5]?.draft)return '<span class="formatLinks">'+draftLink(row[5].draft)+'</span>';
 
  const localWord=city.name==='臺北市'&&row[5]?.url&&/ODT/i.test(label)&&formCode(row);
  const firstLink=localWord?'<a class="rLink file" href="'+esc(officialForms[formCode(row)])+'" rel="noopener noreferrer" target="_blank" title="中央通用版，地方格式請核對市府原表">中央 DOC'+icon('download')+'</a>':'';
@@ -146,6 +147,9 @@ function item(entry){
  const [id,name,hint,topic,tag,x]=entry,src=x&&city.sources[x.src];
  const marked=status(id),skip=marked===2,req=tag==='法定'||tag.startsWith('≥');
  let help=x?external(src.title,src.url)+'<small>'+esc(src.kind+' · '+src.date)+'</small><button class="textbtn" data-local>地方須知</button>':topicButton(topic,'查看法規');
+ if(x?.draft)help+='<small>備件草稿由本站整理，非市府正式表單。正式送件前請確認窗口格式。</small>';
+ if(x?.auditSource&&x.auditSource!==src.url)help+=external('本次核對依據',x.auditSource);
+ if(x?.previous&&x.previous!==x.url)help+=external('原列附件',x.previous);
  if(x?.linkSource)help+=external(x.linkName+' 出處',x.linkSource);
  if(x?.prev)help+=external('地方補充資料',x.prev);
  if(x?.otherFormat)help+=external('其他格式 ODT',x.otherFormat);
@@ -193,7 +197,7 @@ function modal(title,html){
  $('close').focus({preventScroll:true});
 }
 function showCity(){
- modal(city.name+'送件須知','<p>'+esc(city.office)+'</p>'+noteList(city)+gaps(city)+'<h3>地方書表與查核依據</h3><p class="note">核對表列日期、掛號與協審階段。日期未標示的檔案以機關現掛版本為準。</p>'+links(city)+'<h3>中央書表</h3>'+external('國土管理署｜建築執照申請審核書表',formsURL));
+ modal(city.name+'送件須知','<p>'+esc(city.office)+'</p>'+auditNotice(city)+noteList(city)+'<h3>地方書表與查核依據</h3><p class="note">核對表列日期、掛號與協審階段。日期未標示的檔案以機關現掛版本為準。</p>'+links(city)+'<h3>中央書表</h3>'+external('國土管理署｜建築執照申請審核書表',formsURL));
 }
 function options(){
  modal(city.name+'案件條件','<p>勾選符合的條件，會在文件與圖說清單各加列提醒。未勾選的條件仍須由設計人確認是否適用。</p><div class="formgrid">'+extras.map(x=>'<label><input class="box" type="checkbox" value="'+x[0]+'" '+(data().flags.includes(x[0])?'checked':'')+'>'+x[1]+'</label>').join('')+'</div><div class="buttons"><button class="outline" id="cancel">取消</button><button id="apply" class="solid">套用條件</button></div>');
@@ -210,13 +214,13 @@ function ruleCards(){
  document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter===category);b.setAttribute('aria-pressed',b.dataset.filter===category)});
 }
 function renderRules(){
- $('rules').innerHTML='<div class="titleblock"><h1>動畫與法規圖解</h1><p>從申請文件到設計圖說，查閱 '+topics.length+' 個常用主題的適用條件、計算範例與條文依據。</p></div><details class="paper directory" id="animations" open><summary>逐條動畫目錄</summary><div id="motionIndex"></div></details><h2 class="commonTitle">常用檢討主題</h2><div class="filterbar">'+['全部',...new Set(topics.map(t=>t[1]))].map(c=>'<button class="outline" data-filter="'+c+'">'+c+'</button>').join('')+'<input type="search" id="search" aria-label="搜尋法規主題" placeholder="搜尋主題、條號或關鍵字"></div><div class="rulegrid" id="ruleCards"></div>';
+ $('rules').innerHTML='<div class="titleblock"><h1>動畫與法規圖解</h1><p>從申請文件到設計圖說，查閱 '+topics.length+' 個常用主題的適用條件、計算範例與條文依據。</p></div><button class="outline plainLookup" id="plainLookup">查 70 個常見建照用語</button><details class="paper directory" id="animations" open><summary>逐條動畫目錄</summary><div id="motionIndex"></div></details><h2 class="commonTitle">常用檢討主題</h2><div class="filterbar">'+['全部',...new Set(topics.map(t=>t[1]))].map(c=>'<button class="outline" data-filter="'+c+'">'+c+'</button>').join('')+'<input type="search" id="search" aria-label="搜尋法規主題" placeholder="搜尋主題、條號或關鍵字"></div><div class="rulegrid" id="ruleCards"></div>';
  motionDirectory();$('search').value=query;
  $('search').oninput=e=>{query=e.target.value;ruleCards()};ruleCards();
 }
 function renderSources(){
  const all=[city,...cities.filter(c=>c!==city)];
- $('sources').innerHTML='<div class="titleblock"><h1>資料來源與版本</h1><p>2026 年 12 月 27 日整理，共 '+cities.reduce((n,c)=>n+c.sources.length,0)+' 筆各地查核來源紀錄（含共用書表）。點開各縣市查看發布日、表列版次及未能確認的部分。</p></div><article class="paper sourcesPanel"><h2>表單怎麼選</h2><p>以一般新建案為主。先依基地與受理途徑選表，確認掛號、協審、補正、核發副本或開工的繳交時點。案件條件只加列提醒。清單中的檢核點可能共用同一份附件，正式份數請以受理機關通知為準。</p><p>「中央 DOC」由國土管理署提供。地方如要求系統條碼、電子簽章或專用格式，請優先採其規定。公會檔案僅用於相應作業。範例、原表及製圖依據供比對，照片、設計圖、計算書及個案核准文件須另行製作或申領。</p><p>本頁提供情境試算與送件建議，範例不代表實際核准結果。有出處的歷史函釋另列原文連結。已核實同份 Word 的表單會優先連至 DOC 或 DOCX。若中央與地方檔案並列，仍須核對地方要求。部分檔案僅有 ODT。資料為人工整理的公開版本，部分原表未標版次，部分直連有網路限制。發布日、修正日與施行日可能不同，請另查申請日的法令、過渡規定與機關公告。法規原文取自全國法規資料庫，繁複表列及補充圖檔請併開官方原件。</p><p>進度只存於此瀏覽器，每縣市一組。「只看地方」及關鍵字不會變更總進度或列印範圍。不同案件請先列印再重設進度。這次改版保留可對應的通用勾選，地方舊序號已改為分項，請重新查核。</p></article><article class="paper sourcesPanel"><h2>中央書表下載</h2><div class="linklist">'+external('國土管理署｜全部書表及修訂紀錄',formsURL)+external('建築執照書表系統',formSystem)+external('地政電子謄本',transcript)+'</div><div class="formLibrary">'+Object.keys(officialForms).map((code,i)=>external(code+' '+formNames[i]+' · DOC',officialForms[code])).join('')+'</div></article><article class="paper sourcesPanel"><h2>中央法規</h2><div class="linklist">'+Object.keys(statutes).map(k=>ref(k)).join('')+'</div></article><article class="paper sourcesPanel"><h2>地方清單與版本</h2>'+all.map((c,i)=>'<details '+(i?'':'open')+'><summary>'+c.name+'　<span class="tag">'+c.forms.length+' 項書件 · '+c.drawings.length+' 項圖說</span></summary><p>'+esc(c.office)+'</p>'+noteList(c)+gaps(c)+links(c)+'</details>').join('')+'</article>';
+ $('sources').innerHTML='<div class="titleblock"><h1>資料來源與版本</h1><p>2026 年 12 月 27 日整理，共 '+cities.reduce((n,c)=>n+c.sources.length,0)+' 筆各地查核來源紀錄（含共用書表）。點開各縣市查看發布日、表列版次及未能確認的部分。</p></div><article class="paper sourcesPanel"><h2>表單怎麼選</h2><p>以一般新建案為主。先依基地與受理途徑選表，確認掛號、協審、補正、核發副本或開工的繳交時點。案件條件只加列提醒。清單中的檢核點可能共用同一份附件，正式份數請以受理機關通知為準。</p><p>「中央 DOC」由國土管理署提供。地方如要求系統條碼、電子簽章或專用格式，請優先採其規定。公會檔案僅用於相應作業。範例、原表及製圖依據供比對，照片、設計圖、計算書及個案核准文件須另行製作或申領。</p><p>本頁提供情境試算與送件建議，範例不代表實際核准結果。有出處的歷史函釋另列原文連結。已核實同份 Word 的表單會優先連至 DOC 或 DOCX。若中央與地方檔案並列，仍須核對地方要求。部分檔案僅有 ODT。資料為人工整理的公開版本，部分原表未標版次，部分直連有網路限制。發布日、修正日與施行日可能不同，請另查申請日的法令、過渡規定與機關公告。法規原文取自全國法規資料庫，繁複表列及補充圖檔請併開官方原件。</p><p>進度只存於此瀏覽器，每縣市一組。「只看地方」及關鍵字不會變更總進度或列印範圍。不同案件請先列印再重設進度。這次改版保留可對應的通用勾選，地方舊序號已改為分項，請重新查核。</p></article><article class="paper sourcesPanel"><h2>中央書表下載</h2><div class="linklist">'+external('國土管理署｜全部書表及修訂紀錄',formsURL)+external('建築執照書表系統',formSystem)+external('地政電子謄本',transcript)+'</div><div class="formLibrary">'+Object.keys(officialForms).map((code,i)=>external(code+' '+formNames[i]+' · DOC',officialForms[code])).join('')+'</div></article><article class="paper sourcesPanel"><h2>中央法規</h2><div class="linklist">'+Object.keys(statutes).map(k=>ref(k)).join('')+'</div></article><article class="paper sourcesPanel"><h2>地方清單與版本</h2>'+all.map((c,i)=>'<details '+(i?'':'open')+'><summary>'+c.name+'　<span class="tag">'+c.forms.length+' 項書件 · '+c.drawings.length+' 項圖說</span></summary><p>'+esc(c.office)+'</p>'+auditNotice(c)+noteList(c)+links(c)+'</details>').join('')+'</article>';
 }
 
 function page(){
@@ -293,6 +297,7 @@ document.addEventListener('click',e=>{
    case 'reset':modal('重設'+city.name+'的進度？','<p>會清除這個縣市所有勾選、備註、缺件、調序及不適用紀錄，保留案件條件。其他縣市不受影響。</p><div class="buttons"><button id="cancel" class="outline">取消</button><button id="confirmReset" class="solid">確認重設</button></div>');break;
    case 'confirmReset':data().state={};data().review={};data().memos={};data().pages={};save();$('dialog').close();renderList();break;
    case 'findAll':openSearch();break;
+   case 'plainLookup':wordShelf();break;
    case 'clearQuery':category='全部';query='';renderRules();break;
    case 'showAll':$('openOnly').checked=false;$('localOnly').checked=false;$('itemSearch').value='';renderRows();break;
    case 'toTop':window.scrollTo(0,0);break;
