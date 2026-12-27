@@ -5,6 +5,14 @@ function routeLabel(){
 }
 function bookletGroups(mode='standard'){
  const doc=cityRows('doc'),plansHere=cityRows('plan'),both=doc.concat(plansHere);
+ if(city.name==='高雄市'&&['khGeneral','khAgency'].includes(mode)){
+  const all=bookletGroups('local');
+  return all.filter(g=>mode==='khGeneral'?g.label.startsWith('一般案 '):localOrder[city.name].find(v=>v.label===g.label)?.kh==='delegated');
+ }
+ if(city.name==='桃園市'&&/^ty[0-3]$/.test(mode)){
+  const g=bookletGroups('local').find(g=>g.label.startsWith('副本系統'));
+  return [{...g,label:extraBookModes()[mode]+'　僅列系統勾選欄',items:g.items.filter(r=>r[5].uploadTypes.includes(+mode[2]))}];
+ }
  const groupsHere=[],consumed=new Set(),pt=['縣府一般','縣府協審'].includes(currentTrack());
  function pick(label,filter,rank,official=''){
   const matched=both.filter(r=>!consumed.has(r[0])&&filter(r[5],r));
@@ -74,8 +82,9 @@ function packSheets(){
 }
 function openBinder(){
  discardFold();const b=bookView;
- b.single=params.get('view')==='single'&&!b.viewChosen?true:data().singlePage||false;b.style=!b.initialized&&params.get('scope')==='local'?'local':data().bookMode?.[routeLabel()]||'standard';packSheets();
- $('book').innerHTML='<div class="binderTop"><div><h1>送件檢查簿</h1><p>'+esc(routeLabel())+'　<a href="#list">案件條件</a>　<button data-origin class="textbtn">順序與表單依據</button></p></div><div class="binderOpts"><label>基地縣市 <select id="bookCity">'+$('city').innerHTML+'</select></label><label>檢查範圍 <select id="scopeBook"><option value="standard">地方與通用</option><option value="local">只查地方</option>'+(['縣府一般','縣府協審'].includes(currentTrack())?'<option value="p1">P1 原順序 1–51</option>':'')+'</select></label></div></div><div class="readingBar"><div id="bookNav"></div><div id="bookSummary"></div></div><div class="bookDesk"><div id="sheet" aria-label="可拖曳頁角翻閱的檢查簿"></div></div><div id="bookTools"></div>';
+ b.single=params.get('view')==='single'&&!b.viewChosen?true:data().singlePage||false;const modes=extraBookModes(),mode=params.get('scope');
+ b.style=!b.initialized&&(mode==='local'||mode==='standard'||Object.hasOwn(modes,mode))?mode:data().bookMode?.[routeLabel()]||'standard';packSheets();
+ $('book').innerHTML='<div class="binderTop"><div><h1>送件檢查簿</h1><p>'+esc(routeLabel())+'　<a href="#list">案件條件</a>　<button data-origin class="textbtn">順序與表單依據</button></p></div><div class="binderOpts"><label>基地縣市 <select id="bookCity">'+$('city').innerHTML+'</select></label><label>檢查範圍 <select id="scopeBook"><option value="standard">地方與通用</option><option value="local">只查地方</option>'+Object.entries(modes).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('')+(['縣府一般','縣府協審'].includes(currentTrack())?'<option value="p1">P1 原順序 1–51</option>':'')+'</select></label></div></div><div class="readingBar"><div id="bookNav"></div><div id="bookSummary"></div></div><div class="bookDesk"><div id="sheet" aria-label="可拖曳頁角翻閱的檢查簿"></div></div><div id="bookTools"></div>';
  $('bookCity').value=city.name;$('bookCity').onchange=e=>switchBookCity(e.target.value);
  $('scopeBook').value=b.style;
  $('scopeBook').onchange=e=>{discardFold();b.style=e.target.value;data().bookMode||={};data().bookMode[routeLabel()]=b.style;save();packSheets();paintSheet()};
@@ -127,7 +136,20 @@ function bookContents(){
  }
  $('inBook').oninput=render;$('bookIndex').onclick=e=>{const el=e.target.closest('[data-page-no]');if(el){$('dialog').close();flipTo(+el.dataset.pageNo);focusRecord(b.sheets[b.at].items[0][0])}};render();
 }
+function updateBookLocation(){
+ if(location.hash!=='#book'||!location.href)return;
+ try{
+  const u=new URL(location.href);
+  u.searchParams.set('city',city.name);
+  u.searchParams.set('scope',bookView.style);
+  u.searchParams.set('p',String(bookView.at+1));
+  if(bookView.single)u.searchParams.set('view','single');else u.searchParams.delete('view');
+  if(currentTrack())u.searchParams.set('route',currentTrack());else u.searchParams.delete('route');
+  if(u.href!==location.href)history.replaceState(null,'',u.href);
+ }catch{}
+}
 function paintSheet(){
+ updateBookLocation();
  const b=bookView,at=bookStart(b.at),all=b.sheets.flatMap(t=>t.items),issues=all.filter(r=>markOf(r[0])).length;
  const c=counts(all),total=b.sheets.length,one=singleLeaf(),last=at+leafCount()>=total;
  $('bookNav').innerHTML='<button class="outline contentBtn" id="openContents">'+icon('book')+' 目錄</button><button class="turnKey" data-turn="-1" '+(!at?'disabled':'')+' aria-label="往前翻">‹</button><span class="pageNumber"><span aria-live="polite">'+(at+1)+(one||at===total-1?'':'–'+(at+2))+' / '+total+' 頁</span><select id="sheetNo" aria-label="翻至指定頁">'+b.sheets.map((s,i)=>'<option value="'+i+'" '+(i===b.at?'selected':'')+'>'+(i+1)+'　'+esc(s.items[0][1])+'</option>').join('')+'</select></span><button class="turnKey" data-turn="1" '+(last?'disabled':'')+' aria-label="往後翻">›</button><button class="textbtn" id="viewMode">'+(one?'雙頁':'單頁')+'</button>';

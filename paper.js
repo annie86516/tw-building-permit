@@ -4,6 +4,12 @@ for(const t of cities){
 }
 const smallReader=window.matchMedia?.('(max-width: 889px)');
 const userSheets=new Map();
+function clearCaseFiles(){
+ for(const [k,file] of userSheets){
+  if(!k.startsWith(city.name+'|'))continue;
+  URL.revokeObjectURL(file.url);userSheets.delete(k);
+ }
+}
 function singleLeaf(){return smallReader?.matches||bookView.single}
 function bookStart(i){return singleLeaf()?i:i-(i%2)}
 function leafCount(){return singleLeaf()?1:2}
@@ -13,9 +19,9 @@ function bookSource(row){
  const [label,url,type]=resource(row),entry=row[5];
  const draft=entry?.draft;
  const personal=userSheets.get(sheetKey(row[0]));
- const key=documentKey[draft||url]||(!url.includes('#page=')&&documentKey[url.split('#')[0]])||'';
+ const key=(entry?.khIndex&&type!=='file'?('khsheet'+(entry.khIndex<=33?2:entry.khIndex<=66?3:4)):'')||documentKey[draft||entry?.previewUrl||url]||(!url.includes('#page=')&&documentKey[url.split('#')[0]])||'';
  const tag=entry?.linkTitle||label;
- const index=/檢核表|圖袋表|P[12] |檢視表|自主檢查|檢附資料表|排序表|自檢表|公告及表單|附件三/.test(tag)&&!/檢核表|檢查表|檢視表|檢附資料表|檢核單|圖袋資料表|簽證表 P/.test(row[1]);
+ const index=(entry?.khIndex&&type!=='file')||/檢核表|圖袋表|P[12] |檢視表|自主檢查|檢附資料表|排序表|自檢表|公告及表單|附件三/.test(tag)&&!/檢核表|檢查表|檢視表|檢附資料表|檢核單|圖袋資料表|簽證表 P/.test(row[1]);
  const isSample=/範例|樣張|樣本|填表範本|示例/.test(tag+row[1])||city.name==='澎湖縣'&&entry?.scope?.startsWith('項次');
  const central=/nlma.gov.tw\/uploads/.test(url);
  const tn=city.name==='臺南市'&&entry,seq=tn&&entry.scope?.match(/^(順序|併拆) (\d+)/);
@@ -105,7 +111,7 @@ function paperPage(i,side){
  const r=s.items[0],[id,name,hint,topic,tag,x]=r,f=bookSource(r);
  const badge=bookView.style==='p1'?'P1 第 '+x.p1+' 項':scopeText(x)||tag;
  const image=thumbView(r);
- const isStrict=tag==='法定'||tag.startsWith('≥')||x?.scope?.includes('表列必附')&&!/免附|免重複|得免/.test(hint);
+ const isStrict=requiredForReview(r);
  const v=status(id)===1?'done':status(id)===2?'na':markOf(id)||'open';
  const options=[['open','待查'],['done','已備妥'],['missing','缺件'],['order','需調序'],['na','不適用']].filter(o=>o[0]!=='na'||!isStrict||v==='na');
  const state='<div class="markSet" role="group" aria-label="'+esc(name)+'核對狀態">'+options.map(([a,l])=>'<button data-book-mark="'+a+'" data-entry="'+id+'" aria-pressed="'+(a===v)+'">'+l+'</button>').join('')+'<button data-memo="'+id+'">'+(data().memos?.[id]?'改備註':'＋ 備註')+'</button></div>';
@@ -233,6 +239,11 @@ function otherAccess(c){
 }
 function relatedAccess(row){
  const f=row[5],n=city.name;if(!f)return '';
+ if(/^(?:第一類)?(?:土地登記(?:簿)?謄本|地籍圖謄本|建物登記(?:簿)?謄本|土地第一類謄本)/.test(row[1])&&resource(row)[1]!==transcript)return external('申領謄本',transcript);
+ if(f.previewUrl)return external('另開 PDF',f.previewUrl);
+ if(f.khIndex===7||f.khIndex===12)return external('雜項 DOC',officialForms[f.khIndex===7?'A21-1':'A21-4']);
+ if(f.khIndex===70)return external(...backupGuides['臺南市'][1]);
+ if(f.khIndex===72)return external('特殊結構審查',f.auditSource);
  const guides=backupGuides[n];
  if(n==='連江縣'&&f.src===6)return external(...guides[1]);
  if(n==='屏東縣'&&currentTrack()==='墾丁國家公園'&&city.sources[f.src]?.warn)return external(...guides[1]);

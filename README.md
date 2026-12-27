@@ -2,7 +2,7 @@
 
 [從臺南第 1 件開始翻](https://annie86516.github.io/tw-building-permit/?city=臺南市&view=single&scope=local&p=1#book) · [一般建照清單](https://annie86516.github.io/tw-building-permit/?city=屏東縣&route=縣府一般#list) · [22 縣市翻頁檢查簿](https://annie86516.github.io/tw-building-permit/#book) · [屏東縣府協審](https://annie86516.github.io/tw-building-permit/?city=屏東縣&route=縣府協審#list) · [逐條法規](https://annie86516.github.io/tw-building-permit/#laws) · [60 組動畫和主題圖解](https://annie86516.github.io/tw-building-permit/#rules) · [資料來源與待確認項目](https://annie86516.github.io/tw-building-permit/#sources)
 
-臺灣 22 縣市一般新建建造執照的備件工具，2026 年 12 月 27 日整理。各縣市下共列 239 筆查核來源紀錄、1,454 個地方書件與 484 個地方圖說檢核點。部分包含專案與後續階段。同一份附件可供多個檢核點查對，數字不能當成應繳份數。
+臺灣 22 縣市一般新建建造執照的備件工具，2026 年 12 月 28 日整理。各縣市下共列 248 筆查核來源紀錄、1,560 個地方書件與 491 個地方圖說檢核點。部分包含專案與後續階段。同一份附件可供多個檢核點查對，數字不能當成應繳份數。
 
 ## 操作
 
@@ -17,9 +17,9 @@
 
 臺南市[檢附書件順序原表](https://w3fs.tainan.gov.tw/Download.ashx?n=5bu66YCg5Z%2B354Wn5Y%2BK6Zuc6aCF5Z%2B354Wn5qGI5Lu25qqi6ZmE5pu45Lu26aCG5bqPLnBkZg%3D%3D&u=LzAwMi9GUzAxLzE1OC9yZWxmaWxlLzAvMTY2NjAvZjRiY2M3ZGQtNTM3NS00MTBhLWJlMmMtOTI0MGViODg5NDZmLnBkZg%3D%3D#page=1)第 1 項為建築行為人委託代辦書，第 2 項為連照上傳清冊。一般 39 項、併拆 8 項與 A、B 圖袋說明各有可放大的原表摘錄，另有兩份自製 DOCX 備件草稿，僅供整理資料，請勿直接送件。原表只有項次及適用標記，沒有這兩份可填寫的空白表。
 
-22 縣市中有 18 縣市可按註明適用範圍的公開原表核對次序，部分屬公會協審。臺中市及高雄市僅能核對部分順序，桃園市及臺東縣仍須核對系統或窗口要求。修訂共新增 310 個地方檢核點。每縣市的來源頁另列適用範圍和待確認事項。本次測試 525 個不重複連結，有 13 個無法直接取得內容。可連線並不代表一定是最新版。
+22 縣市中有 19 縣市可按註明適用範圍的公開原表核對次序，部分屬公會協審。臺中市、桃園市、臺東縣可核對部分掛號流程、電子上傳分類或審查表，沒有足夠依據確認全卷裝訂順序。修訂共新增 423 個地方檢核點。每縣市的來源頁另列適用範圍和待確認事項。本次測試 525 個不重複連結，有 13 個無法直接取得內容。可連線並不代表一定是最新版。
 
-共 267 張預覽圖供比對版面，含部分原表節錄、表單首頁與備件草稿。完整內容、版本及應使用表單以原機關為準。相同用途並有 Word 檔時優先提供 DOC 或 DOCX。申領證明、系統列印件、專業簽證圖說等須按個案取得。
+共 283 張預覽圖供比對版面，含部分原表節錄、表單首頁與備件草稿。完整內容、版本及應使用表單以原機關為準。相同用途並有 Word 檔時優先提供 DOC 或 DOCX。申領證明、系統列印件、專業簽證圖說等須按個案取得。
 
 ## 各地檢查簿
 
@@ -30,26 +30,33 @@
 | [臺北市](https://annie86516.github.io/tw-building-permit/?city=臺北市#book) | 45 | 17 |
 | [新北市](https://annie86516.github.io/tw-building-permit/?city=新北市#book) | 86 | 13 |
 | [基隆市](https://annie86516.github.io/tw-building-permit/?city=基隆市#book) | 36 | 53 |
-| [桃園市](https://annie86516.github.io/tw-building-permit/?city=桃園市#book) | 66 | 15 |
+| [桃園市](https://annie86516.github.io/tw-building-permit/?city=桃園市#book) | 85 | 15 |
 | [新竹市](https://annie86516.github.io/tw-building-permit/?city=新竹市#book) | 30 | 12 |
 | [新竹縣](https://annie86516.github.io/tw-building-permit/?city=新竹縣#book) | 72 | 28 |
 | [苗栗縣](https://annie86516.github.io/tw-building-permit/?city=苗栗縣#book) | 89 | 12 |
-| [臺中市](https://annie86516.github.io/tw-building-permit/?city=臺中市#book) | 80 | 23 |
+| [臺中市](https://annie86516.github.io/tw-building-permit/?city=臺中市#book) | 82 | 23 |
 | [彰化縣](https://annie86516.github.io/tw-building-permit/?city=彰化縣#book) | 55 | 11 |
 | [南投縣](https://annie86516.github.io/tw-building-permit/?city=南投縣#book) | 43 | 13 |
 | [雲林縣](https://annie86516.github.io/tw-building-permit/?city=雲林縣#book) | 49 | 26 |
 | [嘉義縣](https://annie86516.github.io/tw-building-permit/?city=嘉義縣#book) | 52 | 12 |
 | [嘉義市](https://annie86516.github.io/tw-building-permit/?city=嘉義市#book) | 83 | 35 |
 | [臺南市](https://annie86516.github.io/tw-building-permit/?city=臺南市#book) | 76 | 42 |
-| [高雄市](https://annie86516.github.io/tw-building-permit/?city=高雄市#book) | 37 | 7 |
+| [高雄市](https://annie86516.github.io/tw-building-permit/?city=高雄市#book) | 113 | 13 |
 | [屏東縣](https://annie86516.github.io/tw-building-permit/?city=屏東縣#book) | 200 | 80 |
 | [宜蘭縣](https://annie86516.github.io/tw-building-permit/?city=宜蘭縣#book) | 67 | 24 |
 | [花蓮縣](https://annie86516.github.io/tw-building-permit/?city=花蓮縣#book) | 63 | 18 |
-| [臺東縣](https://annie86516.github.io/tw-building-permit/?city=臺東縣#book) | 36 | 13 |
+| [臺東縣](https://annie86516.github.io/tw-building-permit/?city=臺東縣#book) | 45 | 14 |
 | [澎湖縣](https://annie86516.github.io/tw-building-permit/?city=澎湖縣#book) | 72 | 5 |
 | [金門縣](https://annie86516.github.io/tw-building-permit/?city=金門縣#book) | 64 | 14 |
 | [連江縣](https://annie86516.github.io/tw-building-permit/?city=連江縣#book) | 53 | 11 |
 
+
+## 本次補查的四個縣市
+
+- [臺中市](https://annie86516.github.io/tw-building-permit/?city=臺中市&scope=local&p=1#book) 將白色自行設計、紅色委審、藍色協檢的掛號單分開，另有初次協檢作業紀錄表。
+- [桃園市](https://annie86516.github.io/tw-building-permit/?city=桃園市&scope=ty0&p=1#book) 在「檢查範圍」可切換新建、增建、變更及拆除等上傳分類。檔案 006 的系統命名與中央表號不同，請先確認名冊對象。
+- [高雄市一般案](https://annie86516.github.io/tw-building-permit/?city=高雄市&scope=khGeneral&p=1#book) 依公會公布的 108.05.10 自主檢查表逐列編號，82 項含特定用途及個案條件，與[委審](https://annie86516.github.io/tw-building-permit/?city=高雄市&scope=khAgency&p=1#book)分開核對。舊版門檻仍要回查現行法令。
+- [臺東縣](https://annie86516.github.io/tw-building-permit/?city=臺東縣&scope=local&p=1#book) 補入官網 7 個檔案、污水套繪或函詢要求、行政審查與抽複查兩份參考表。檔名前綴只代表縣府公開編號。
 
 ## 屏東縣
 
@@ -70,5 +77,5 @@
 
 ## 網站維護
 
-靜態 HTML、CSS 與 JavaScript，GitHub Pages 由 main 根目錄發布。地方資料分在 cities 系列檔，local-order.js 補充各地排序、附件及個案列，supplement 系列與 audit.js 補充地方項目和核對狀態，binder.js 和 paper.js 建立翻頁檢查簿，plate-index.js 與 plates 系列按需提供預覽，lookup.js 提供快速查詢與交接紀錄。書表對應與共同檢核在 catalog.js、items.js。法規按編收錄於 law 系列檔，library.js 提供逐條檢索，checks.js 保存條號提示。逐條說明見 note 系列檔，reader.js 處理條文、案例及雙向對照。各 scenes 檔為原創 SVG 動畫。更新時須同步核對原件、條次、附表、修正日與施行狀態。
+靜態 HTML、CSS 與 JavaScript，GitHub Pages 由 main 根目錄發布。地方資料分在 cities 系列檔，local-order.js 補充各地排序、附件及個案列，review.js、supplement 系列與 audit.js 補充地方項目和核對狀態，binder.js 和 paper.js 建立翻頁檢查簿，plate-index.js 與 plates 系列按需提供預覽，lookup.js 提供快速查詢與交接紀錄。書表對應與共同檢核在 catalog.js、items.js。法規按編收錄於 law 系列檔，library.js 提供逐條檢索，checks.js 保存條號提示。逐條說明見 note 系列檔，reader.js 處理條文、案例及雙向對照。各 scenes 檔為原創 SVG 動畫。更新時須同步核對原件、條次、附表、修正日與施行狀態。
 
