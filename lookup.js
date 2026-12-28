@@ -89,7 +89,7 @@ function pageNotes(id){
  $('saveMemo').onclick=()=>{const d=data();d.memos||={};if(v.value.trim())d.memos[id]=v.value.trim();else delete d.memos[id];save();$('dialog').close();paintSheet();focusRecord(id)};
 }
 function exportIssues(){
- const lines=['建照送件交接紀錄　'+routeLabel(),new Date().toLocaleDateString('zh-TW')+'　範圍：'+$('scopeBook').selectedOptions[0].textContent,'加列條件：'+(flags().map(x=>x[1]).join('、')||'未另外勾選'),'依目前檢查範圍與標記產生。待查不代表缺件，確認免附才能列為不適用。',''];
+ const lines=['建照送件交接紀錄　'+routeLabel(),new Date().toLocaleDateString('zh-TW')+'　範圍：'+$('scopeBook').selectedOptions[0].textContent,'案件條件：'+conditionSummary(),'依目前檢查範圍與標記產生。待查不代表缺件，確認免附才能列為不適用。',''];
  const stateNames={missing:'缺件',order:'需調序',open:'待查',done:'已備妥',na:'不適用'};
  for(const [k,label] of Object.entries(stateNames)){
   const parts=[];

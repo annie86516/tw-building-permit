@@ -208,3 +208,41 @@ section#book,section#laws,section#rules,section#sources,section#list{scroll-marg
 .verifiedNotice .altLinks{padding:13px 16px;margin:12px 0;border-radius:9px;background:#f5f7f5}
 .verifiedNotice .altLinks a{display:inline-flex;align-items:center;margin:0 16px 5px 0}
 .verifiedNotice .altLinks p{font-size:.9rem;margin:0 0 7px}
+
+/* Conditions are separate from the check boxes that mark a row complete. */
+#caseFilters{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-bottom:20px;padding:14px 23px}
+.caseIntro{display:grid;line-height:1.55;gap:1px}
+.caseIntro span{font-size:.85rem;color:var(--muted)}
+#goChecklist{color:var(--teal);font-weight:600}
+#goChecklist:hover{text-decoration:underline}
+.caseQuick{display:flex;flex-wrap:wrap;gap:8px}
+.caseQuick label{padding:8px 12px;display:flex;align-items:center;gap:9px;min-height:42px;font-size:.94rem;font-weight:600;cursor:pointer;border:1px solid var(--line);border-radius:9px}
+.caseQuick label:hover,#caseDialog .formgrid label:hover{border-color:#8cbeb6}
+.caseQuick label:has(:checked){color:var(--dark);border-color:#65a99f;background:var(--pale)}
+#caseFilters .textbtn{margin-left:auto;min-height:40px}
+#caseFilters .box{width:18px;height:18px}
+#caseDialog input[type=search]{width:100%;padding:9px 12px;border:1px solid #b6cccc;border-radius:9px;background:white}
+#dialogbody #caseDialog>p{font-size:.92rem;line-height:1.65}
+#caseDialog .formgrid{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#caseDialog .formgrid label{font-size:.94rem;gap:9px;padding:9px 11px;line-height:1.5;min-height:44px}
+#caseDialog .buttons{position:sticky;bottom:0;align-items:center;background:white;border-top:1px solid var(--line);padding:12px 0 14px;margin-top:18px}
+#dialogbody:has(#caseDialog){padding-bottom:0}
+#clearConditions{margin-right:auto}
+#noCondition{padding:16px 0}
+@media(max-width:1060px){
+ #caseFilters{display:grid;grid-template-columns:1fr auto;gap:10px 12px}
+ .caseQuick{grid-column:1/-1;grid-row:2}
+ #caseFilters .textbtn{grid-column:2;grid-row:1}
+}
+@media(max-width:685px){
+ #caseFilters{padding:12px 14px;margin-bottom:12px;gap:9px 4px}
+ .caseIntro span{font-size:.8rem}
+ #caseFilters .textbtn{font-size:.87rem;gap:5px;white-space:nowrap}
+ .caseQuick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .caseQuick label{font-size:.87rem;padding:7px 9px;gap:7px;min-height:40px}
+ #caseDialog .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #caseDialog .formgrid label{padding:8px;gap:7px;font-size:.89rem}
+ #caseDialog .buttons{gap:8px}
+ #caseDialog .buttons button{font-size:.9rem;padding:8px 12px}
+ #caseDialog .buttons #clearConditions{padding:8px 0}
+}

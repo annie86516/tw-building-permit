@@ -81,11 +81,11 @@ function addKaohsiung(items){
  a.level='table';
  a.order='一般案依 108.05.10 版自主檢查確認表的「文件排列順序」逐列核對 82 項。原表未連號，本站按出現次序編號，特定用途的星號只適用該案別。'+a.order;
  a.forms='一般案用自主檢查確認表，公會掛號紀錄表列 115.02.11 版。掛號日依建管處實際收件日認定。'+a.forms;
- t.notes.unshift('一般案、委審案分開核對。檢查簿可在「檢查範圍」選擇其中一種。原表列出的會辦對象、適用門檻及法規，仍應依送件日確認。');
+ t.notes.unshift('勾選「公會委審」後加列委審書圖。委審案可在檢查簿的「檢查範圍」單獨核對。原表列出的會辦對象、適用門檻及法規，仍應依送件日確認。');
  t.gaps.push('一般案依公會現掛 108.05.10 原表整理，未取得當年度另行換版或全面沿用的證明。原表末尾十項會辦事項屬程序提醒，請按用途和區位逐項比對。');
 }
 function extraBookModes(){
- if(city.name==='高雄市')return {khGeneral:'一般案 82 項',khAgency:'公會委審'};
+ if(city.name==='高雄市')return {khGeneral:'一般案自主表',khAgency:'公會委審'};
  if(city.name==='桃園市')return {ty0:'上傳 · 新建',ty1:'上傳 · 增建',ty2:'上傳 · 變更設計',ty3:'上傳 · 拆除'};
  return {};
 }

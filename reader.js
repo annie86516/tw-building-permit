@@ -60,7 +60,17 @@ function showMapped(id){
  $('linksMapped').onclick=e=>{if(e.target.closest('a'))$('dialog').close()};refresh();
 }
 function revealItem(id){
- const item=itemByKey(id)||flat('doc').concat(flat('plan')).find(r=>r[0]===id);if(!item)return;
+ const item=flat('doc').concat(flat('plan')).find(r=>r[0]===id);
+ if(!item){
+  const required=commonConditions[id];
+  if(Array.isArray(required)){
+   options();
+   const label=$('caseDialog').querySelector('input[value="'+required[0]+'"]')?.parentElement;
+   label?.scrollIntoView({block:'center'});
+   label?.querySelector('input').focus({preventScroll:true});
+  }
+  return;
+ }
  kind=flat('doc').some(r=>r[0]===id)?'doc':'plan';
  $('openOnly').checked=false;$('localOnly').checked=false;$('itemSearch').value='';renderRows();
  const btn=document.querySelector('[data-detail="'+id+'"]');if(!btn)return;
